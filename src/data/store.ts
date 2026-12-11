@@ -61,6 +61,8 @@ interface State {
   recentPuzzles: Record<string, string[]>;
   /** Puzzles kept for the review queue (missed ones). profileId -> id -> tuple */
   savedPuzzles: Record<string, Record<string, PuzzleTuple>>;
+  /** Deleted profile ids -> when (so deletions sync too). */
+  deletedProfiles: Record<string, number>;
 
   addProfile(p: Pick<Profile, 'name' | 'avatar' | 'track'>): Profile;
   updateProfile(id: string, patch: Partial<Profile>): void;
@@ -94,6 +96,7 @@ export const useStore = create<State>()(
       outbox: [],
       recentPuzzles: {},
       savedPuzzles: {},
+      deletedProfiles: {},
 
       addProfile(p) {
         const now = Date.now();
@@ -116,6 +119,7 @@ export const useStore = create<State>()(
         set((s) => ({
           profiles: s.profiles.filter((p) => p.id !== id),
           activeId: s.activeId === id ? null : s.activeId,
+          deletedProfiles: { ...s.deletedProfiles, [id]: Date.now() },
         }));
       },
       setActive(id) {
@@ -168,7 +172,10 @@ export const useStore = create<State>()(
         const pid = get().activeId;
         if (!pid) return;
         set((s) => ({
-          settings: { ...s.settings, [pid]: { ...DEFAULT_SETTINGS, ...s.settings[pid], ...patch } },
+          settings: {
+            ...s.settings,
+            [pid]: { ...DEFAULT_SETTINGS, ...s.settings[pid], ...patch, updatedAt: Date.now() } as Settings,
+          },
         }));
       },
       markPuzzlePlayed(id) {

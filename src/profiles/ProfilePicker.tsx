@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore, type Track } from '../data/store';
 import { HoldButton } from './ParentLock';
+import { SyncCard } from './SyncCard';
 
 export const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐸', '🐵', '🦄', '🐲', '🚀', '⚽', '🦖', '🐙', '👨', '👩', '🧔', '👧', '👦'];
 
@@ -38,6 +39,7 @@ export function ProfilePicker() {
           <div className="center">
             <HoldButton onConfirm={() => setAdding(true)}>Hold to add a player</HoldButton>
           </div>
+          <SyncCard />
         </>
       )}
       {adding && (

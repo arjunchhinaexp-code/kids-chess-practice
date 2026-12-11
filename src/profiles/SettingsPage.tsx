@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useActiveProfile, useSettings, useStore } from '../data/store';
 import { TopBar } from '../ui/TopBar';
 import { HoldButton } from './ParentLock';
+import { SyncCard } from './SyncCard';
 
 export function SettingsPage() {
   const p = useActiveProfile()!;
@@ -58,6 +59,8 @@ export function SettingsPage() {
           Hold to delete this player
         </HoldButton>
       </div>
+      <div style={{ height: 14 }} />
+      <SyncCard />
     </div>
   );
 }

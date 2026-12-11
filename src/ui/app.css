@@ -941,3 +941,17 @@ h2 {
     flex: none;
   }
 }
+.sync-card {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+.text-input {
+  flex: 1;
+  min-width: 200px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 1em;
+}

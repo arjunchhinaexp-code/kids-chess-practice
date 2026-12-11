@@ -17,6 +17,7 @@ A mobile-first chess practice web app (PWA) for iPhone and iPad, built for two v
 - **Spot it early**: after the opponent's move, tap the piece that makes the winning move, then watch the idea play out.
 - **Today**: a daily mix of due opening lines, missed puzzles, Spot it and rated puzzles (plus the next lesson for kids).
 - **Kid lessons**: hungry pieces, free pieces, getting out of check, check vs checkmate, queen mates, ladder mates, back-rank mates, forks, and starting the game (opening rules plus Scholar's Mate defence).
+- **Sync across devices** (optional): a parent signs in by email link on each device, and every player's progress merges record by record (newest wins). Needs a Supabase project, see below.
 - Several players per device. A hold-to-confirm "parent lock" guards settings and switching player in kid mode.
 - Works offline once installed (Share → Add to Home Screen).
 
@@ -28,6 +29,15 @@ npm run dev      # http://localhost:5173
 npm test         # validates every opening line and lesson position with chess.js
 npm run build
 ```
+
+### Turning on sync (Supabase)
+
+1. Create a free Supabase project.
+2. Run `supabase/migrations/0001_sync_docs.sql` in the SQL editor.
+3. Under Authentication → URL configuration, add your site URL (and `http://localhost:5173`) as redirect URLs.
+4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (see `.env.example`) in `.env.local` and in your host's build settings.
+
+Without these settings the app works fully offline on each device.
 
 ### Rebuilding the puzzle files
 
