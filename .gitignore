@@ -7,3 +7,5 @@ dist
 scripts/.cache
 test-results
 playwright-report
+.wrangler
+tsconfig.tsbuildinfo
