@@ -1,0 +1,189 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { review, type ReviewState } from '../engine/leitner';
+
+export type Track = 'kid' | 'adult';
+
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: string;
+  track: Track;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Rating {
+  rating: number;
+  rd: number;
+  vol: number;
+  updatedAt: number;
+}
+
+export interface LessonResult {
+  stars: number; // best stars 0..3
+  updatedAt: number;
+}
+
+export interface Settings {
+  speak: boolean;
+  sounds: boolean;
+  showNotation: boolean;
+}
+
+export interface Attempt {
+  id: string;
+  profileId: string;
+  itemType: 'line' | 'lesson' | 'puzzle' | 'spot';
+  itemId: string;
+  correct: boolean;
+  hintsUsed: number;
+  ms: number;
+  createdAt: number;
+}
+
+interface State {
+  profiles: Profile[];
+  activeId: string | null;
+  /** profileId -> key -> review state ("line:italian/fried-liver", "puzzle:00sHx") */
+  reviews: Record<string, Record<string, ReviewState>>;
+  /** profileId -> lessonId -> result */
+  lessons: Record<string, Record<string, LessonResult>>;
+  /** profileId -> theme ("overall", "fork", ...) -> rating */
+  ratings: Record<string, Record<string, Rating>>;
+  /** profileId -> sticker ids */
+  stickers: Record<string, string[]>;
+  settings: Record<string, Settings>;
+  /** Attempts not yet uploaded. */
+  outbox: Attempt[];
+  /** Puzzle ids recently played per profile (avoid repeats). */
+  recentPuzzles: Record<string, string[]>;
+
+  addProfile(p: Pick<Profile, 'name' | 'avatar' | 'track'>): Profile;
+  updateProfile(id: string, patch: Partial<Profile>): void;
+  removeProfile(id: string): void;
+  setActive(id: string | null): void;
+  recordReview(key: string, correct: boolean, meta?: { hintsUsed?: number; ms?: number }): ReviewState;
+  recordLesson(lessonId: string, stars: number): void;
+  setRating(theme: string, r: Rating): void;
+  addSticker(id: string): void;
+  updateSettings(patch: Partial<Settings>): void;
+  markPuzzlePlayed(id: string): void;
+}
+
+export const DEFAULT_SETTINGS: Settings = { speak: true, sounds: true, showNotation: false };
+
+const uid = () =>
+  (globalThis.crypto?.randomUUID?.() as string | undefined) ??
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      profiles: [],
+      activeId: null,
+      reviews: {},
+      lessons: {},
+      ratings: {},
+      stickers: {},
+      settings: {},
+      outbox: [],
+      recentPuzzles: {},
+
+      addProfile(p) {
+        const now = Date.now();
+        const profile: Profile = { id: uid(), createdAt: now, updatedAt: now, ...p };
+        set((s) => ({
+          profiles: [...s.profiles, profile],
+          settings: {
+            ...s.settings,
+            [profile.id]: { ...DEFAULT_SETTINGS, speak: p.track === 'kid' },
+          },
+        }));
+        return profile;
+      },
+      updateProfile(id, patch) {
+        set((s) => ({
+          profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)),
+        }));
+      },
+      removeProfile(id) {
+        set((s) => ({
+          profiles: s.profiles.filter((p) => p.id !== id),
+          activeId: s.activeId === id ? null : s.activeId,
+        }));
+      },
+      setActive(id) {
+        set({ activeId: id });
+      },
+      recordReview(key, correct, meta) {
+        const pid = get().activeId;
+        if (!pid) throw new Error('no active profile');
+        const prev = get().reviews[pid]?.[key];
+        const next = review(prev, correct);
+        const [itemType, ...rest] = key.split(':');
+        const attempt: Attempt = {
+          id: uid(),
+          profileId: pid,
+          itemType: itemType as Attempt['itemType'],
+          itemId: rest.join(':'),
+          correct,
+          hintsUsed: meta?.hintsUsed ?? 0,
+          ms: meta?.ms ?? 0,
+          createdAt: Date.now(),
+        };
+        set((s) => ({
+          reviews: { ...s.reviews, [pid]: { ...s.reviews[pid], [key]: next } },
+          outbox: [...s.outbox, attempt].slice(-2000),
+        }));
+        return next;
+      },
+      recordLesson(lessonId, stars) {
+        const pid = get().activeId;
+        if (!pid) return;
+        const prev = get().lessons[pid]?.[lessonId]?.stars ?? 0;
+        set((s) => ({
+          lessons: {
+            ...s.lessons,
+            [pid]: { ...s.lessons[pid], [lessonId]: { stars: Math.max(prev, stars), updatedAt: Date.now() } },
+          },
+        }));
+      },
+      setRating(theme, r) {
+        const pid = get().activeId;
+        if (!pid) return;
+        set((s) => ({ ratings: { ...s.ratings, [pid]: { ...s.ratings[pid], [theme]: r } } }));
+      },
+      addSticker(id) {
+        const pid = get().activeId;
+        if (!pid) return;
+        set((s) => ({ stickers: { ...s.stickers, [pid]: [...(s.stickers[pid] ?? []), id] } }));
+      },
+      updateSettings(patch) {
+        const pid = get().activeId;
+        if (!pid) return;
+        set((s) => ({
+          settings: { ...s.settings, [pid]: { ...DEFAULT_SETTINGS, ...s.settings[pid], ...patch } },
+        }));
+      },
+      markPuzzlePlayed(id) {
+        const pid = get().activeId;
+        if (!pid) return;
+        set((s) => ({
+          recentPuzzles: { ...s.recentPuzzles, [pid]: [...(s.recentPuzzles[pid] ?? []), id].slice(-500) },
+        }));
+      },
+    }),
+    { name: 'kcp-store', version: 1 },
+  ),
+);
+
+// Convenience hooks
+export const useActiveProfile = () => useStore((s) => s.profiles.find((p) => p.id === s.activeId) ?? null);
+export const useSettings = (): Settings =>
+  useStore((s) => (s.activeId ? s.settings[s.activeId] : undefined) ?? DEFAULT_SETTINGS);
+export const useReviews = (): Record<string, ReviewState> =>
+  useStore((s) => (s.activeId ? s.reviews[s.activeId] : undefined) ?? EMPTY);
+const EMPTY = {};
+
+export const lineKey = (openingId: string, lineId: string) => `line:${openingId}/${lineId}`;

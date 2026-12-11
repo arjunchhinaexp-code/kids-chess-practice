@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.env*
+scripts/.cache
+test-results
+playwright-report
