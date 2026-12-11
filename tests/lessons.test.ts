@@ -49,11 +49,17 @@ describe('kid lessons', () => {
               expect(c.moves().length).toBeGreaterThan(0);
             } else {
               expect(t.line?.length).toBeTruthy();
-              for (const uci of t.line!) {
+              for (const step of t.line!) {
+                const alts = step.split('|');
+                for (const uci of alts) {
+                  const probe = new Chess(c.fen());
+                  probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+                }
+                const uci = alts[0];
                 c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
               }
             }
-          } else if (t.kind === 'choice') {
+          } else if (t.kind === 'choice' && t.options.includes('Checkmate!')) {
             const c = new Chess(t.fen);
             expect(c.inCheck()).toBe(true);
             expect(t.answer).toBe(c.isCheckmate() ? 1 : 0);

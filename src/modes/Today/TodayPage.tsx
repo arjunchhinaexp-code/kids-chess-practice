@@ -1,0 +1,138 @@
+import { Link } from 'react-router-dom';
+import { getOpenings } from '../../content/openings';
+import { LESSONS } from '../../content/kids/lessons';
+import { dayStr, isDue, mastery } from '../../engine/leitner';
+import { lineKey, useActiveProfile, useReviews, useStore, type Attempt } from '../../data/store';
+import { TopBar } from '../../ui/TopBar';
+import { UNLOCK_STARS } from '../Lessons/LessonsList';
+
+interface Item {
+  to: string;
+  emoji: string;
+  title: string;
+  text: string;
+  done: boolean;
+  progress?: string;
+}
+
+const NONE: Attempt[] = [];
+
+export function TodayPage() {
+  const p = useActiveProfile()!;
+  const kid = p.track === 'kid';
+  const reviews = useReviews();
+  const outbox = useStore((s) => s.outbox) ?? NONE;
+  const lessons = useStore((s) => s.lessons[p.id]);
+  const saved = useStore((s) => s.savedPuzzles[p.id]);
+  const today = dayStr();
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const todays = outbox.filter((a) => a.profileId === p.id && a.createdAt >= startOfDay.getTime());
+  const count = (t: Attempt['itemType']) => todays.filter((a) => a.itemType === t).length;
+
+  const items: Item[] = [];
+
+  // 1. Lesson (kids) — the first unfinished, unlocked lesson.
+  if (kid) {
+    const next = LESSONS.find((l, i) => {
+      const prev = i === 0 ? 3 : lessons?.[LESSONS[i - 1].id]?.stars ?? 0;
+      return prev >= UNLOCK_STARS && (lessons?.[l.id]?.stars ?? 0) < 3;
+    });
+    if (next)
+      items.push({
+        to: `/lessons/${next.id}`,
+        emoji: next.emoji,
+        title: `Lesson: ${next.title}`,
+        text: 'Learn a new trick',
+        done: (lessons?.[next.id]?.updatedAt ?? 0) >= startOfDay.getTime(),
+      });
+  }
+
+  // 2. Opening lines due for recall (or one new line to watch).
+  const ops = getOpenings();
+  const due = ops.flatMap((op) =>
+    op.lines
+      .filter((l) => isDue(reviews[lineKey(op.id, l.id)], today))
+      .map((l) => ({ op, l })),
+  );
+  for (const { op, l } of due.slice(0, kid ? 1 : 3)) {
+    items.push({
+      to: `/openings/${op.id}/line/${l.id}/recall`,
+      emoji: op.emoji,
+      title: `Recall: ${l.name}`,
+      text: `${op.name}: play it from memory`,
+      done: false,
+    });
+  }
+  if (!kid && due.length === 0) {
+    const fresh = ops.flatMap((op) => op.lines.map((l) => ({ op, l }))).find(({ op, l }) => mastery(reviews[lineKey(op.id, l.id)]) === 'new');
+    if (fresh)
+      items.push({
+        to: `/openings/${fresh.op.id}/line/${fresh.l.id}/watch`,
+        emoji: fresh.op.emoji,
+        title: `New line: ${fresh.l.name}`,
+        text: `${fresh.op.name}: watch, then practise`,
+        done: false,
+      });
+  }
+
+  // 3. Review missed puzzles.
+  const dueReviews = Object.values(saved ?? {}).filter((t) => isDue(reviews[`puzzle:${t[0]}`], today)).length;
+  if (dueReviews)
+    items.push({
+      to: '/puzzles?mode=review',
+      emoji: '🔁',
+      title: 'Review missed puzzles',
+      text: `${dueReviews} waiting`,
+      done: false,
+    });
+
+  // 4. Spot it early.
+  const spotGoal = kid ? 2 : 5;
+  items.push({
+    to: '/puzzles?mode=spot',
+    emoji: '🎯',
+    title: 'Spot it early',
+    text: 'Find the piece that strikes, before moving',
+    done: count('spot') >= spotGoal,
+    progress: `${Math.min(count('spot'), spotGoal)}/${spotGoal}`,
+  });
+
+  // 5. Rated puzzles.
+  const puzzleGoal = kid ? 3 : 10;
+  items.push({
+    to: kid ? '/puzzles?theme=mateIn1' : '/puzzles',
+    emoji: '🧩',
+    title: kid ? 'Mate-in-1 puzzles' : 'Rated puzzles',
+    text: kid ? 'Find the checkmate!' : 'Tactics at your level',
+    done: count('puzzle') >= puzzleGoal,
+    progress: `${Math.min(count('puzzle'), puzzleGoal)}/${puzzleGoal}`,
+  });
+
+  const doneCount = items.filter((i) => i.done).length;
+
+  return (
+    <div className="page">
+      <TopBar title="Today’s practice" back="/home" />
+      <div className="today pad">
+        <p className="muted">
+          {doneCount === items.length ? '🌟 All done for today. Great work!' : `${doneCount} of ${items.length} done`}
+        </p>
+        <ol className="today-list">
+          {items.map((it, i) => (
+            <li key={i}>
+              <Link to={it.to} className={`today-item ${it.done ? 'done' : ''}`}>
+                <span className="today-emoji">{it.done ? '✅' : it.emoji}</span>
+                <span className="today-body">
+                  <strong>{it.title}</strong>
+                  <small>{it.text}</small>
+                </span>
+                {it.progress && <span className="pill">{it.progress}</span>}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}

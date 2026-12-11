@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { review, type ReviewState } from '../engine/leitner';
+import type { PuzzleTuple } from '../engine/puzzles';
 
 export type Track = 'kid' | 'adult';
 
@@ -58,6 +59,8 @@ interface State {
   outbox: Attempt[];
   /** Puzzle ids recently played per profile (avoid repeats). */
   recentPuzzles: Record<string, string[]>;
+  /** Puzzles kept for the review queue (missed ones). profileId -> id -> tuple */
+  savedPuzzles: Record<string, Record<string, PuzzleTuple>>;
 
   addProfile(p: Pick<Profile, 'name' | 'avatar' | 'track'>): Profile;
   updateProfile(id: string, patch: Partial<Profile>): void;
@@ -69,6 +72,7 @@ interface State {
   addSticker(id: string): void;
   updateSettings(patch: Partial<Settings>): void;
   markPuzzlePlayed(id: string): void;
+  savePuzzle(t: PuzzleTuple): void;
 }
 
 export const DEFAULT_SETTINGS: Settings = { speak: true, sounds: true, showNotation: false };
@@ -89,6 +93,7 @@ export const useStore = create<State>()(
       settings: {},
       outbox: [],
       recentPuzzles: {},
+      savedPuzzles: {},
 
       addProfile(p) {
         const now = Date.now();
@@ -172,6 +177,11 @@ export const useStore = create<State>()(
         set((s) => ({
           recentPuzzles: { ...s.recentPuzzles, [pid]: [...(s.recentPuzzles[pid] ?? []), id].slice(-500) },
         }));
+      },
+      savePuzzle(t) {
+        const pid = get().activeId;
+        if (!pid) return;
+        set((s) => ({ savedPuzzles: { ...s.savedPuzzles, [pid]: { ...s.savedPuzzles[pid], [t[0]]: t } } }));
       },
     }),
     { name: 'kcp-store', version: 1 },

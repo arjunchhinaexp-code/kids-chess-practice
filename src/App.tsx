@@ -13,6 +13,7 @@ import { LessonsList } from './modes/Lessons/LessonsList';
 import { LessonPlayer } from './modes/Lessons/LessonPlayer';
 import { PuzzlesPage } from './modes/Puzzles/PuzzlesPage';
 import { SettingsPage } from './profiles/SettingsPage';
+import { TodayPage } from './modes/Today/TodayPage';
 import { setSpeechEnabled } from './ui/speak';
 import { setSoundEnabled } from './ui/sound';
 import type { ReactNode } from 'react';
@@ -50,6 +51,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<ProfilePicker />} />
         <Route path="/home" element={<RequireProfile><Home /></RequireProfile>} />
+        <Route path="/today" element={<RequireProfile><TodayPage /></RequireProfile>} />
         <Route path="/settings" element={<RequireProfile><SettingsPage /></RequireProfile>} />
         <Route path="/openings" element={<RequireProfile><OpeningsList /></RequireProfile>} />
         <Route path="/openings/:openingId" element={<RequireProfile><Explorer /></RequireProfile>} />

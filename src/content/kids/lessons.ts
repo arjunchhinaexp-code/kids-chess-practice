@@ -401,6 +401,57 @@ export const LESSONS: Lesson[] = [
       },
     ],
   },
+  {
+    id: 'opening-rules',
+    emoji: '🏁',
+    title: 'Starting the game',
+    intro: 'Three golden rules for the start: 1) put a pawn in the middle, 2) bring out your knights and bishops, 3) castle to keep your king safe.',
+    tasks: [
+      {
+        kind: 'play',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        prompt: 'Rule 1: move one of your MIDDLE pawns two squares forward.',
+        line: ['e2e4|d2d4'],
+        explain: 'Great start! Your pawn grabs the centre and lets your pieces out.',
+      },
+      {
+        kind: 'play',
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+        prompt: 'Rule 2: jump a knight out toward the middle.',
+        line: ['g1f3|b1c3'],
+        explain: 'Knights love the middle of the board. On the edge they are sad!',
+      },
+      {
+        kind: 'play',
+        fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+        prompt: 'Now bring out your bishop on the light squares to a good diagonal.',
+        line: ['f1c4|f1b5'],
+        explain: 'Your bishop is out and ready. Now you can castle!',
+      },
+      {
+        kind: 'choice',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        prompt: 'What is better at the start of the game?',
+        options: ['Bring the queen out first', 'Bring out knights and bishops first'],
+        answer: 1,
+        explain: 'Yes! If the queen comes out early, the other pieces chase her around.',
+      },
+      {
+        kind: 'play',
+        fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+        prompt: 'Rule 3: CASTLE! Move your king two squares toward the rook.',
+        line: ['e1g1'],
+        explain: 'Castled! The king hides in the corner and the rook comes to the middle.',
+      },
+      {
+        kind: 'play',
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P2Q/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2',
+        prompt: 'You are Black. White’s queen attacks your pawn on e5. Protect it with a knight!',
+        line: ['b8c6', 'f1c4', 'g7g6|d8e7|d8f6'],
+        explain: 'You stopped Scholar’s Mate! The queen and bishop were aiming at f7.',
+      },
+    ],
+  },
 ];
 
 export const getLesson = (id: string) => LESSONS.find((l) => l.id === id);

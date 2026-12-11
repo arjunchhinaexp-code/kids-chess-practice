@@ -12,14 +12,17 @@ interface Tile {
 }
 
 const KID_TILES: Tile[] = [
+  { to: '/today', emoji: '☀️', title: 'Play today', text: 'A little bit of everything' },
   { to: '/lessons', emoji: '🎓', title: 'Lessons', text: 'Learn a new trick, step by step' },
   { to: '/puzzles', emoji: '🧩', title: 'Puzzles', text: 'Find the best move' },
   { to: '/openings', emoji: '📖', title: 'Openings', text: 'How to start a game' },
 ];
 
 const ADULT_TILES: Tile[] = [
+  { to: '/today', emoji: '☀️', title: 'Today’s practice', text: 'Due lines, missed puzzles, tactics' },
   { to: '/openings', emoji: '📖', title: 'Openings', text: 'Explore every line visually, then drill it' },
   { to: '/puzzles', emoji: '🧩', title: 'Rated puzzles', text: 'Mate in 1/2/3, forks, pins and more' },
+  { to: '/puzzles?mode=spot', emoji: '🎯', title: 'Spot it early', text: 'Find the attacking piece before you move' },
   { to: '/lessons', emoji: '🎓', title: 'Lessons', text: 'The beginner ladder (good for warm-ups)' },
 ];
 
