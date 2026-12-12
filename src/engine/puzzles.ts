@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { parseUci, type Square } from './chessUtil';
+import { parsePlacement, parseUci, type Square } from './chessUtil';
 
 /** [id, fen, moves (uci, space separated), rating, themes] as stored in public/puzzles/r<band>.json */
 export type PuzzleTuple = [string, string, string, number, string];
@@ -70,8 +70,14 @@ export function choosePuzzle(
   theme: string,
   recent: Set<string>,
   rnd = Math.random,
+  maxPieces = 32,
 ): Puzzle | null {
-  const ok = pool.filter((p) => !recent.has(p.id) && (theme === 'all' || p.themes.includes(theme)));
+  const ok = pool.filter(
+    (p) =>
+      !recent.has(p.id) &&
+      (theme === 'all' || p.themes.includes(theme)) &&
+      (maxPieces >= 32 || parsePlacement(p.fen).length <= maxPieces),
+  );
   for (const win of [100, 200, 350, 600, 2000]) {
     const near = ok.filter((p) => Math.abs(p.rating - target) <= win);
     if (near.length) return near[Math.floor(rnd() * near.length)];
@@ -79,7 +85,12 @@ export function choosePuzzle(
   return null;
 }
 
-export async function nextPuzzle(target: number, theme: string, recent: Set<string>): Promise<Puzzle | null> {
+export async function nextPuzzle(
+  target: number,
+  theme: string,
+  recent: Set<string>,
+  maxPieces = 32,
+): Promise<Puzzle | null> {
   const b = bandOf(target);
   const bands = [b, b - 100, b + 100, b - 200, b + 200].filter((x) => BANDS.includes(x));
   // Load the closest band first; widen only if needed (rare themes).
@@ -87,11 +98,11 @@ export async function nextPuzzle(target: number, theme: string, recent: Set<stri
   for (let i = 0; i < bands.length; i++) {
     pool = pool.concat(await loadBand(bands[i]));
     if (i >= 2 || theme === 'all') {
-      const p = choosePuzzle(pool, target, theme, recent);
+      const p = choosePuzzle(pool, target, theme, recent, Math.random, maxPieces);
       if (p) return p;
     }
   }
-  return choosePuzzle(pool, target, theme, recent);
+  return choosePuzzle(pool, target, theme, recent, Math.random, maxPieces);
 }
 
 export type MoveVerdict = 'correct' | 'solved' | 'wrong';

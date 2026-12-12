@@ -1,6 +1,7 @@
 import type { ReviewState } from '../engine/leitner';
 import type { PuzzleTuple } from '../engine/puzzles';
 import type { LessonResult, Profile, Rating, Settings } from './store';
+import type { LadderState } from '../engine/mateLadder';
 
 /** Everything about one player, as stored in the cloud. */
 export interface ProfileDoc {
@@ -12,6 +13,7 @@ export interface ProfileDoc {
   settings?: Settings;
   savedPuzzles: Record<string, PuzzleTuple>;
   recentPuzzles: string[];
+  mateLadder?: LadderState;
 }
 
 /** The slice of app state that sync reads and writes. */
@@ -25,6 +27,7 @@ export interface SyncableState {
   savedPuzzles: Record<string, Record<string, PuzzleTuple>>;
   recentPuzzles: Record<string, string[]>;
   deletedProfiles: Record<string, number>;
+  mateLadder: Record<string, LadderState>;
 }
 
 export function extractDoc(s: SyncableState, pid: string): ProfileDoc | null {
@@ -39,6 +42,7 @@ export function extractDoc(s: SyncableState, pid: string): ProfileDoc | null {
     settings: s.settings[pid],
     savedPuzzles: s.savedPuzzles[pid] ?? {},
     recentPuzzles: s.recentPuzzles[pid] ?? [],
+    mateLadder: s.mateLadder?.[pid],
   };
 }
 
@@ -75,6 +79,8 @@ export function mergeDocs(a: ProfileDoc, b: ProfileDoc): ProfileDoc {
     settings,
     savedPuzzles: { ...a.savedPuzzles, ...b.savedPuzzles },
     recentPuzzles: recent.slice(-500),
+    mateLadder:
+      !a.mateLadder || (b.mateLadder && b.mateLadder.updatedAt > a.mateLadder.updatedAt) ? b.mateLadder : a.mateLadder,
   };
 }
 
@@ -102,6 +108,7 @@ export function applyDocs(s: SyncableState, docs: ProfileDoc[]): Partial<Syncabl
     savedPuzzles: { ...s.savedPuzzles },
     recentPuzzles: { ...s.recentPuzzles },
     deletedProfiles: { ...s.deletedProfiles },
+    mateLadder: { ...s.mateLadder },
   };
   for (const d of docs) {
     const pid = d.profile.id;
@@ -122,6 +129,7 @@ export function applyDocs(s: SyncableState, docs: ProfileDoc[]): Partial<Syncabl
     if (d.settings) out.settings[pid] = d.settings;
     out.savedPuzzles[pid] = d.savedPuzzles;
     out.recentPuzzles[pid] = d.recentPuzzles;
+    if (d.mateLadder) out.mateLadder[pid] = d.mateLadder;
   }
   return out;
 }

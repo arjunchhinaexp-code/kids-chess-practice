@@ -14,6 +14,7 @@ import { LessonPlayer } from './modes/Lessons/LessonPlayer';
 import { PuzzlesPage } from './modes/Puzzles/PuzzlesPage';
 import { SettingsPage } from './profiles/SettingsPage';
 import { TodayPage } from './modes/Today/TodayPage';
+import { MateLadder } from './modes/Puzzles/MateLadder';
 import { setSpeechEnabled } from './ui/speak';
 import { setSoundEnabled } from './ui/sound';
 import type { ReactNode } from 'react';
@@ -60,6 +61,7 @@ export function App() {
         <Route path="/openings/:openingId/line/:lineId/:mode" element={<RequireProfile><LineTrainer /></RequireProfile>} />
         <Route path="/lessons" element={<RequireProfile><LessonsList /></RequireProfile>} />
         <Route path="/lessons/:lessonId" element={<RequireProfile><LessonPlayer /></RequireProfile>} />
+        <Route path="/mate" element={<RequireProfile><MateLadder /></RequireProfile>} />
         <Route path="/puzzles" element={<RequireProfile><PuzzlesPage /></RequireProfile>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

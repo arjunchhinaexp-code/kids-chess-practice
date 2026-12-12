@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { review, type ReviewState } from '../engine/leitner';
 import type { PuzzleTuple } from '../engine/puzzles';
+import { ladderStep, newLadder, type LadderOutcome, type LadderState } from '../engine/mateLadder';
 
 export type Track = 'kid' | 'adult';
 
@@ -35,7 +36,7 @@ export interface Settings {
 export interface Attempt {
   id: string;
   profileId: string;
-  itemType: 'line' | 'lesson' | 'puzzle' | 'spot';
+  itemType: 'line' | 'lesson' | 'puzzle' | 'spot' | 'mate';
   itemId: string;
   correct: boolean;
   hintsUsed: number;
@@ -63,6 +64,8 @@ interface State {
   savedPuzzles: Record<string, Record<string, PuzzleTuple>>;
   /** Deleted profile ids -> when (so deletions sync too). */
   deletedProfiles: Record<string, number>;
+  /** Kids' checkmate ladder progress per player. */
+  mateLadder: Record<string, LadderState>;
 
   addProfile(p: Pick<Profile, 'name' | 'avatar' | 'track'>): Profile;
   updateProfile(id: string, patch: Partial<Profile>): void;
@@ -75,6 +78,8 @@ interface State {
   updateSettings(patch: Partial<Settings>): void;
   markPuzzlePlayed(id: string): void;
   savePuzzle(t: PuzzleTuple): void;
+  recordLadder(outcome: LadderOutcome): { state: LadderState; change: 'up' | 'down' | null };
+  setLadderLevel(level: number): void;
 }
 
 export const DEFAULT_SETTINGS: Settings = { speak: true, sounds: true, showNotation: false };
@@ -97,6 +102,7 @@ export const useStore = create<State>()(
       recentPuzzles: {},
       savedPuzzles: {},
       deletedProfiles: {},
+      mateLadder: {},
 
       addProfile(p) {
         const now = Date.now();
@@ -183,6 +189,36 @@ export const useStore = create<State>()(
         if (!pid) return;
         set((s) => ({
           recentPuzzles: { ...s.recentPuzzles, [pid]: [...(s.recentPuzzles[pid] ?? []), id].slice(-500) },
+        }));
+      },
+      recordLadder(outcome) {
+        const pid = get().activeId!;
+        const res = ladderStep(get().mateLadder[pid] ?? newLadder(), outcome);
+        const attempt: Attempt = {
+          id: uid(),
+          profileId: pid,
+          itemType: 'mate',
+          itemId: `L${res.state.level}`,
+          correct: outcome !== 'miss',
+          hintsUsed: outcome === 'clean' ? 0 : 1,
+          ms: 0,
+          createdAt: Date.now(),
+        };
+        set((s) => ({
+          mateLadder: { ...s.mateLadder, [pid]: res.state },
+          outbox: [...s.outbox, attempt].slice(-2000),
+        }));
+        return res;
+      },
+      setLadderLevel(level) {
+        const pid = get().activeId;
+        if (!pid) return;
+        const prev = get().mateLadder[pid] ?? newLadder();
+        set((s) => ({
+          mateLadder: {
+            ...s.mateLadder,
+            [pid]: { ...prev, level, streak: 0, misses: 0, best: Math.max(prev.best, level), updatedAt: Date.now() },
+          },
         }));
       },
       savePuzzle(t) {

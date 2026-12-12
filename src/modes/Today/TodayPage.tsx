@@ -5,6 +5,7 @@ import { dayStr, isDue, mastery } from '../../engine/leitner';
 import { lineKey, useActiveProfile, useReviews, useStore, type Attempt } from '../../data/store';
 import { TopBar } from '../../ui/TopBar';
 import { UNLOCK_STARS } from '../Lessons/LessonsList';
+import { MAX_LEVEL } from '../../engine/mateLadder';
 
 interface Item {
   to: string;
@@ -24,6 +25,7 @@ export function TodayPage() {
   const outbox = useStore((s) => s.outbox) ?? NONE;
   const lessons = useStore((s) => s.lessons[p.id]);
   const saved = useStore((s) => s.savedPuzzles[p.id]);
+  const ladderLevel = useStore((s) => s.mateLadder?.[p.id]?.level ?? 1);
   const today = dayStr();
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -87,9 +89,9 @@ export function TodayPage() {
       done: false,
     });
 
-  // 4. Spot it early.
+  // 4. Spot it early (grown-ups; kids get it after the checkmate ladder).
   const spotGoal = kid ? 2 : 5;
-  items.push({
+  if (!kid || ladderLevel >= MAX_LEVEL) items.push({
     to: '/puzzles?mode=spot',
     emoji: '🎯',
     title: 'Spot it early',
@@ -99,14 +101,15 @@ export function TodayPage() {
   });
 
   // 5. Rated puzzles.
-  const puzzleGoal = kid ? 3 : 10;
+  const puzzleGoal = kid ? 5 : 10;
+  const solvedToday = kid ? count('mate') : count('puzzle');
   items.push({
-    to: kid ? '/puzzles?theme=mateIn1' : '/puzzles',
-    emoji: '🧩',
-    title: kid ? 'Mate-in-1 puzzles' : 'Rated puzzles',
+    to: kid ? '/mate' : '/puzzles',
+    emoji: kid ? '🪜' : '🧩',
+    title: kid ? `Checkmate ladder (level ${ladderLevel})` : 'Rated puzzles',
     text: kid ? 'Find the checkmate!' : 'Tactics at your level',
-    done: count('puzzle') >= puzzleGoal,
-    progress: `${Math.min(count('puzzle'), puzzleGoal)}/${puzzleGoal}`,
+    done: solvedToday >= puzzleGoal,
+    progress: `${Math.min(solvedToday, puzzleGoal)}/${puzzleGoal}`,
   });
 
   const doneCount = items.filter((i) => i.done).length;

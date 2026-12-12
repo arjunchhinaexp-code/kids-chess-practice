@@ -14,7 +14,7 @@ interface Tile {
 const KID_TILES: Tile[] = [
   { to: '/today', emoji: '☀️', title: 'Play today', text: 'A little bit of everything' },
   { to: '/lessons', emoji: '🎓', title: 'Lessons', text: 'Learn a new trick, step by step' },
-  { to: '/puzzles', emoji: '🧩', title: 'Puzzles', text: 'Find the best move' },
+  { to: '/mate', emoji: '🪜', title: 'Checkmate ladder', text: 'Find the checkmate! Easy first, then harder' },
   { to: '/openings', emoji: '📖', title: 'Openings', text: 'How to start a game' },
 ];
 

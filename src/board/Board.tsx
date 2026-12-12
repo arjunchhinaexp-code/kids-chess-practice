@@ -241,7 +241,7 @@ export function Board({
   const dark = theme === 'kid' ? '#e3a05c' : '#769656';
 
   return (
-    <div className={`board-wrap ${className ?? ''}`}>
+    <div className={`board-wrap ${className ?? ''}`} data-fen={fen}>
       <svg
         ref={svgRef}
         className="board-svg"
