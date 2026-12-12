@@ -3,6 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import { Board, type BoardArrow, type BoardHighlight, type BoardMark } from '../../board/Board';
 import { getLesson, LESSONS, type LessonTask } from '../../content/kids/lessons';
+import { COURSE_LESSONS } from '../../content/course/chapters';
+
+type JudgeTask = Extract<LessonTask, { kind: 'judge' }>;
 import { parseUci, tryMove, turnOf, type Square } from '../../engine/chessUtil';
 import { applyFreeMove, countColor, freeDests } from '../../engine/freeMoves';
 import { useActiveProfile, useStore, type AttemptInfo } from '../../data/store';
@@ -31,7 +34,8 @@ export function starsFor(mistakes: number) {
 
 export function LessonPlayer() {
   const { lessonId = '' } = useParams();
-  const lesson = getLesson(lessonId);
+  // Memoised: some lessons (the quick blunder check) are random each time they are built.
+  const lesson = useMemo(() => getLesson(lessonId), [lessonId]);
   const nav = useNavigate();
   const profile = useActiveProfile()!;
   const recordLesson = useStore((s) => s.recordLesson);
@@ -70,7 +74,9 @@ export function LessonPlayer() {
     }
   }
 
-  const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === lesson.id) + 1];
+  const series = lesson.id.startsWith('mg-') ? COURSE_LESSONS : LESSONS;
+  const at = series.findIndex((l) => l.id === lesson.id);
+  const nextLesson = at >= 0 ? series[at + 1] : undefined;
 
   return (
     <div className="page lesson">
@@ -83,6 +89,24 @@ export function LessonPlayer() {
         <div className="card intro-card">
           <div className="big-emoji">{lesson.emoji}</div>
           <p className="intro-text">{lesson.intro}</p>
+          {lesson.card && (
+            <div className="coach-card">
+              <h3>🔎 How to spot it</h3>
+              <ul>
+                {lesson.card.spot.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+              <h3>🛠️ How to set it up</h3>
+              <ul>
+                {lesson.card.setUp.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+              <h3>♟️ In your openings</h3>
+              <p>{lesson.card.inYourOpenings}</p>
+            </div>
+          )}
           <div className="row center">
             <button className="btn" onClick={() => speak(lesson.intro)}>
               🔊 Listen
@@ -99,7 +123,11 @@ export function LessonPlayer() {
         </div>
       )}
       {index >= 0 && !finished && (
-        <TaskView key={`${lesson.id}-${index}`} task={lesson.tasks[index]} onDone={next} />
+        lesson.tasks[index].kind === 'judge' ? (
+          <JudgeView key={`${lesson.id}-${index}`} task={lesson.tasks[index] as JudgeTask} onDone={next} />
+        ) : (
+          <TaskView key={`${lesson.id}-${index}`} task={lesson.tasks[index]} onDone={next} />
+        )
       )}
       {finished && (
         <div className="card intro-card celebrate">
@@ -161,8 +189,24 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
     speak(task.prompt);
   }, [task]);
 
-  const side = turnOf(task.fen);
+  // Real-game puzzles: the opponent's move is played first.
+  const introMove = task.kind === 'play' && task.intro ? task.intro : null;
+  const startFen = useMemo(() => (introMove ? tryMove(task.fen, parseUci(introMove))!.fen : task.fen), [task, introMove]);
+  const side = turnOf(startFen);
   const orientation = side === 'b' ? 'black' : 'white';
+  const hintPressed = useRef(false);
+  useEffect(() => {
+    if (!introMove) return;
+    busy.current = true;
+    const t = window.setTimeout(() => {
+      const u = parseUci(introMove);
+      setFen(startFen);
+      setLastMove([u.from, u.to]);
+      sound.move();
+      busy.current = false;
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [introMove, startFen]);
 
   // For "play" tasks: what is the solution move right now (for hints)?
   const solution = useMemo((): { from: Square; to: Square } | null => {
@@ -233,6 +277,12 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
         wrongMoves.current.push(`${from}${to}`);
         flashWrong(r.fen, from, to, msg);
       }
+      return;
+    }
+    if (task.line && new Chess(r.fen).isCheckmate()) {
+      setFen(r.fen);
+      setLastMove([from, to]);
+      success(task.explain);
       return;
     }
     const expected = (task.line?.[step] ?? '').split('|');
@@ -345,7 +395,13 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
               </button>
             )}
             {task.kind === 'play' && !solved && solution && (
-              <button className="btn small" onClick={() => setHint((h) => Math.min(2, h + 1))}>
+              <button
+                className="btn small"
+                onClick={() => {
+                  hintPressed.current = true;
+                  setHint((h) => Math.min(2, h + 1));
+                }}
+              >
                 💡 Hint
               </button>
             )}
@@ -369,7 +425,7 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
           <button
             className="btn primary big"
             onClick={() =>
-              onDone(mistakes, {
+              onDone(mistakes + (introMove && hintPressed.current && mistakes === 0 ? 1 : 0), {
                 fen: task.fen,
                 wrong: [...wrongMoves.current],
                 answer: answerOf(task),
@@ -377,6 +433,166 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
                   task.kind === 'eat' || task.kind === 'reach'
                     ? `${task.prompt} (${moves} moves, best ${task.par})`
                     : task.prompt,
+                ms: Date.now() - shownAt.current,
+              })
+            }
+          >
+            Next →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "Safe or blunder?": judge the move on the arrow; a correct "blunder" call must then find the refutation. */
+function JudgeView({ task, onDone }: { task: JudgeTask; onDone: (mistakes: number, info: TaskLog) => void }) {
+  const [phase, setPhase] = useState<'ask' | 'refute' | 'done'>('ask');
+  const [fen, setFen] = useState(task.fen);
+  const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
+  const [step, setStep] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<{ text: string; good: boolean } | null>(null);
+  const [arrows, setArrows] = useState<BoardArrow[]>(() => {
+    const c = parseUci(task.candidate);
+    return [{ from: c.from, to: c.to, color: '#1e88e5' }];
+  });
+  const [wrongSq, setWrongSq] = useState<Square | null>(null);
+  const wrongMoves = useRef<string[]>([]);
+  const busy = useRef(false);
+  const shownAt = useRef(Date.now());
+  const orientation = turnOf(task.fen) === 'b' ? 'black' : 'white';
+
+  function play(fromFen: string, uci: string) {
+    const r = tryMove(fromFen, parseUci(uci));
+    if (!r) return fromFen;
+    setFen(r.fen);
+    setLastMove([r.move.from as Square, r.move.to as Square]);
+    (r.move.captured ? sound.capture : sound.move)();
+    return r.fen;
+  }
+
+  /** Show the whole punishment, move by move. */
+  function showRefutation(fromFen: string, moves: string[]) {
+    let f = fromFen;
+    moves.forEach((u, i) =>
+      window.setTimeout(() => {
+        const m = parseUci(u);
+        setArrows([{ from: m.from, to: m.to, color: '#e53935' }]);
+        f = play(f, u);
+      }, 900 * (i + 1)),
+    );
+    window.setTimeout(() => setArrows([]), 900 * (moves.length + 1));
+  }
+
+  function choose(saysBlunder: boolean) {
+    if (task.verdict === 'safe') {
+      if (!saysBlunder) {
+        sound.good();
+        setFeedback({ text: `✅ Correct. ${task.explain}`, good: true });
+      } else {
+        sound.bad();
+        setMistakes((m) => m + 1);
+        setFeedback({ text: `Not this time: ${task.explain}`, good: false });
+      }
+      setPhase('done');
+      return;
+    }
+    // A real blunder.
+    setArrows([]);
+    const afterFen = play(task.fen, task.candidate);
+    if (saysBlunder) {
+      sound.good();
+      setFeedback({ text: 'Right, it’s a blunder! Now show how it gets punished.', good: true });
+      setPhase('refute');
+    } else {
+      sound.bad();
+      setMistakes((m) => m + 1);
+      setFeedback({ text: `Careful! ${task.explain} Watch:`, good: false });
+      showRefutation(afterFen, task.refutation);
+      setPhase('done');
+    }
+  }
+
+  function onMove(from: Square, to: Square) {
+    if (phase !== 'refute' || busy.current) return;
+    const r = tryMove(fen, { from, to, promotion: 'q' });
+    if (!r) return;
+    const expected = task.refutation[step];
+    if (new Chess(r.fen).isCheckmate() || `${from}${to}` === expected.slice(0, 4)) {
+      setFen(r.fen);
+      setLastMove([from, to]);
+      sound.move();
+      if (step + 1 >= task.refutation.length || new Chess(r.fen).isCheckmate()) {
+        sound.good();
+        setFeedback({ text: `🎯 Exactly. ${task.explain}`, good: true });
+        setPhase('done');
+        return;
+      }
+      busy.current = true;
+      window.setTimeout(() => {
+        const f2 = play(r.fen, task.refutation[step + 1]);
+        void f2;
+        busy.current = false;
+        setStep(step + 2);
+      }, 600);
+      return;
+    }
+    // Wrong refutation: show it briefly, then take it back.
+    sound.bad();
+    setMistakes((m) => m + 1);
+    wrongMoves.current.push(`${from}${to}`);
+    busy.current = true;
+    const old = fen;
+    setFen(r.fen);
+    setWrongSq(to);
+    setFeedback({ text: 'Not that one. Look for checks, captures and loose pieces.', good: false });
+    window.setTimeout(() => {
+      setFen(old);
+      setWrongSq(null);
+      busy.current = false;
+    }, 900);
+  }
+
+  return (
+    <div className="split">
+      <div className="board-col">
+        <Board
+          fen={fen}
+          orientation={orientation}
+          movable={phase === 'refute' ? turnOf(fen) : false}
+          onMove={onMove}
+          arrows={arrows}
+          lastMove={lastMove}
+          highlights={wrongSq ? [{ square: wrongSq, color: 'rgba(229,57,53,0.55)' }] : []}
+        />
+      </div>
+      <div className="panel-col">
+        <div className="card prompt-card">
+          <p className="prompt">
+            {phase === 'refute' ? 'Play the punishing move (for your opponent).' : task.prompt}
+          </p>
+        </div>
+        {phase === 'ask' && (
+          <div className="choices two">
+            <button className="btn big choice" onClick={() => choose(false)}>
+              ✅ Safe
+            </button>
+            <button className="btn big choice" onClick={() => choose(true)}>
+              ❌ Blunder
+            </button>
+          </div>
+        )}
+        {feedback && <div className={`flash ${feedback.good ? 'flash-good' : 'flash-bad'}`}>{feedback.text}</div>}
+        {phase === 'done' && (
+          <button
+            className="btn primary big"
+            onClick={() =>
+              onDone(mistakes, {
+                fen: task.fen,
+                wrong: [...wrongMoves.current],
+                answer: task.verdict === 'blunder' ? task.refutation[0] : task.candidate,
+                detail: `Safe or blunder? (${task.verdict})`,
                 ms: Date.now() - shownAt.current,
               })
             }

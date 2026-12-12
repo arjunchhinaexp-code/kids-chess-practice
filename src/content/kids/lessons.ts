@@ -1,4 +1,5 @@
 import type { Square } from '../../engine/chessUtil';
+import { COURSE_LESSONS, quickBlunderCheck } from '../course/chapters';
 
 export type LessonTask =
   | {
@@ -27,6 +28,8 @@ export type LessonTask =
       anyMove?: boolean;
       /** UCI moves: yours, reply, yours… (first one may list alternatives with "|"). */
       line?: string[];
+      /** Opponent's move (uci) played first, before it's your turn (real-game puzzles). */
+      intro?: string;
       explain: string;
     }
   | {
@@ -35,6 +38,16 @@ export type LessonTask =
       prompt: string;
       options: string[];
       answer: number;
+      explain: string;
+    }
+  | {
+      /** "Safe or blunder?": judge the move on the arrow; if it's a blunder, play the refutation. */
+      kind: 'judge';
+      fen: string;
+      prompt: string;
+      candidate: string;
+      verdict: 'blunder' | 'safe';
+      refutation: string[];
       explain: string;
     }
   | {
@@ -51,6 +64,15 @@ export interface Lesson {
   title: string;
   intro: string;
   tasks: LessonTask[];
+  /** Grown-up course: the coaching card shown before the positions. */
+  card?: CourseCard;
+}
+
+export interface CourseCard {
+  what: string;
+  spot: string[];
+  setUp: string[];
+  inYourOpenings: string;
 }
 
 const F = (placement: string) => `${placement} w - - 0 1`;
@@ -461,4 +483,7 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
-export const getLesson = (id: string) => LESSONS.find((l) => l.id === id);
+export const getLesson = (id: string): Lesson | undefined =>
+  id === 'mg-quick-check'
+    ? quickBlunderCheck()
+    : LESSONS.find((l) => l.id === id) ?? COURSE_LESSONS.find((l) => l.id === id);

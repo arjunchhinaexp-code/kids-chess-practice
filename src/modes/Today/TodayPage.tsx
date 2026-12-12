@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { openingsFor } from '../../content/openings';
 import { LESSONS } from '../../content/kids/lessons';
+import { COURSE_LESSONS } from '../../content/course/chapters';
 import { dayStr, isDue, mastery } from '../../engine/leitner';
 import { lineKey, useActiveProfile, useReviews, useStore, type Attempt } from '../../data/store';
 import { TopBar } from '../../ui/TopBar';
@@ -100,6 +101,25 @@ export function TodayPage() {
     done: solvedToday >= puzzleGoal,
     progress: `${Math.min(solvedToday, puzzleGoal)}/${puzzleGoal}`,
   });
+
+  // Grown-ups: the next Middlegame course chapter and a quick blunder check.
+  if (!kid) {
+    const nextCh = COURSE_LESSONS.find((l) => (lessons?.[l.id]?.stars ?? 0) < 2) ?? COURSE_LESSONS[0];
+    items.push({
+      to: `/lessons/${nextCh.id}`,
+      emoji: nextCh.emoji,
+      title: `Middlegame: ${nextCh.title}`,
+      text: 'Coaching card + real positions',
+      done: (lessons?.[nextCh.id]?.updatedAt ?? 0) >= startOfDay.getTime(),
+    });
+    items.push({
+      to: '/lessons/mg-quick-check',
+      emoji: '🛑',
+      title: 'Safe or blunder? (6 positions)',
+      text: 'Train the blunder check before every move',
+      done: (lessons?.['mg-quick-check']?.updatedAt ?? 0) >= startOfDay.getTime(),
+    });
+  }
 
   // Grown-ups: quick checks on real traps and blunders, then puzzles from your openings.
   if (!kid) {

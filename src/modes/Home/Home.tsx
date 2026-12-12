@@ -22,7 +22,7 @@ const ADULT_TILES: Tile[] = [
   { to: '/openings', emoji: '📖', title: 'Openings', text: 'Explore every line visually, then drill it' },
   { to: '/puzzles', emoji: '🧩', title: 'Rated puzzles', text: 'Mate in 1/2/3, forks, pins and more' },
   { to: '/puzzles?mode=spot', emoji: '🎯', title: 'Spot it early', text: 'Find the attacking piece before you move' },
-  { to: '/lessons', emoji: '🎓', title: 'Lessons', text: 'The beginner ladder (good for warm-ups)' },
+  { to: '/lessons', emoji: '🎓', title: 'Middlegame course', text: 'Spot errors, tactical patterns, traps and attacks' },
 ];
 
 export function Home() {

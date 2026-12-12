@@ -18,6 +18,7 @@ A mobile-first chess practice web app (PWA) for iPhone and iPad, built for two v
 - **London tricks / Caro-Kann tricks**: real puzzles from Lichess games in your two openings (first 25 moves, you on your side of the board), labelled with the variation.
 - **Spot it early**: after the opponent's move, tap the piece that makes the winning move, then watch the idea play out.
 - **Today**: a daily mix of due opening lines, missed puzzles, Spot it and rated puzzles (plus the next lesson for kids).
+- **Middlegame course (grown-ups)**: 12 chapters (blunder check, loose pieces, forks, pins, skewers, discovered attacks, removing the defender, decoys, in-between moves, trapped pieces, attacking the castled king, mating patterns), each a coaching card plus 12 real positions from London/Caro-Kann games rising 1300→1800, and a "Safe or blunder?" drill built with Stockfish (`scripts/build-course.mts`).
 - **Kid lessons**: hungry pieces, free pieces, getting out of check, check vs checkmate, queen mates, ladder mates, back-rank mates, forks, and starting the game (opening rules plus Scholar's Mate defence).
 - **Sync across devices** (optional): a parent signs in by email link on each device, and every player's progress merges record by record (newest wins). Needs a Supabase project, see below.
 - Several players per device. A hold-to-confirm "parent lock" guards settings and switching player in kid mode.
