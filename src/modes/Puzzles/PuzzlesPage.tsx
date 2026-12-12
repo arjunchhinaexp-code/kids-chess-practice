@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { MAX_LEVEL } from '../../engine/mateLadder';
 import { Board, type BoardArrow, type BoardHighlight } from '../../board/Board';
 import { parseUci, tryMove, type Square } from '../../engine/chessUtil';
 import { newRating, updateGlicko } from '../../engine/glicko';
@@ -43,7 +42,6 @@ export function PuzzlesPage() {
   const recent = useStore((s) => s.recentPuzzles[profile.id]);
   const saved = useStore((s) => s.savedPuzzles[profile.id]);
   const reviews = useReviews();
-  const ladderLevel = useStore((s) => s.mateLadder?.[profile.id]?.level ?? 1);
 
   const overall = ratings?.overall ?? startRating(profile.track);
   const today = dayStr();
@@ -252,8 +250,8 @@ export function PuzzlesPage() {
   const youAre = puzzle ? (userColor(puzzle) === 'w' ? 'White' : 'Black') : '';
   const themes = THEMES.filter((t) => !kid || t.kid);
 
-  // Real-game puzzles are busy boards: kids use the checkmate ladder until they reach the top.
-  if (kid && ladderLevel < MAX_LEVEL) return <Navigate to="/mate" replace />;
+  // Kids only do mate-in-1s, on the checkmate ladder.
+  if (kid) return <Navigate to="/mate" replace />;
 
   return (
     <div className="page puzzles">

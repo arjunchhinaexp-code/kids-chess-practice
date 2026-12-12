@@ -3,6 +3,7 @@ import { useActiveProfile, useSettings, useStore } from '../data/store';
 import { TopBar } from '../ui/TopBar';
 import { HoldButton } from './ParentLock';
 import { SyncCard } from './SyncCard';
+import { MATE_LEVELS } from '../engine/mateLadder';
 
 export function SettingsPage() {
   const p = useActiveProfile()!;
@@ -10,6 +11,8 @@ export function SettingsPage() {
   const update = useStore((st) => st.updateSettings);
   const updateProfile = useStore((st) => st.updateProfile);
   const removeProfile = useStore((st) => st.removeProfile);
+  const ladderLevel = useStore((st) => st.mateLadder?.[p.id]?.level ?? 1);
+  const setLadderLevel = useStore((st) => st.setLadderLevel);
   const nav = useNavigate();
   return (
     <div className="page">
@@ -46,6 +49,21 @@ export function SettingsPage() {
               🧑 Grown-up
             </button>
           </div>
+        </div>
+        <div>
+          <span className="label">Checkmate ladder level</span>
+          <div className="level-picker">
+            {MATE_LEVELS.map((l) => (
+              <button
+                key={l.level}
+                className={`chip ${l.level === ladderLevel ? 'on' : ''}`}
+                onClick={() => setLadderLevel(l.level)}
+              >
+                {l.level}. {l.name}
+              </button>
+            ))}
+          </div>
+          <p className="hint">Moves up by itself after 5 checkmates in a row, and back down after 3 misses.</p>
         </div>
         <HoldButton
           className="btn danger"

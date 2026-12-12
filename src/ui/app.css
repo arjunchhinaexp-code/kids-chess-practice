@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f1ea;
+  --bg: #eefbfd;
   --card: #ffffff;
   --ink: #23262f;
   --muted: #6b7080;
@@ -12,7 +12,7 @@
   --tap: 48px;
 }
 :root[data-theme='kid'] {
-  --bg: #fff6e0;
+  --bg: #eefbfd;
   --accent: #ff7a1a;
   --radius: 22px;
   --tap: 60px;

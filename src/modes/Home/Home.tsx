@@ -12,10 +12,9 @@ interface Tile {
 }
 
 const KID_TILES: Tile[] = [
-  { to: '/today', emoji: '☀️', title: 'Play today', text: 'A little bit of everything' },
+  { to: '/mate', emoji: '🪜', title: 'Checkmate!', text: 'Find the checkmate in one move' },
+  { to: '/openings/kia', emoji: '🏹', title: 'My opening', text: 'The King’s Indian Attack' },
   { to: '/lessons', emoji: '🎓', title: 'Lessons', text: 'Learn a new trick, step by step' },
-  { to: '/mate', emoji: '🪜', title: 'Checkmate ladder', text: 'Find the checkmate! Easy first, then harder' },
-  { to: '/openings', emoji: '📖', title: 'Openings', text: 'How to start a game' },
 ];
 
 const ADULT_TILES: Tile[] = [

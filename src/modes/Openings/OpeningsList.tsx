@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom';
-import { getOpenings } from '../../content/openings';
+import { openingsFor } from '../../content/openings';
 import { mastery } from '../../engine/leitner';
-import { lineKey, useReviews } from '../../data/store';
+import { lineKey, useActiveProfile, useReviews } from '../../data/store';
 import { TopBar } from '../../ui/TopBar';
 import { MiniBoard } from '../../board/MiniBoard';
 
 export function OpeningsList() {
   const reviews = useReviews();
+  const profile = useActiveProfile()!;
   return (
     <div className="page">
       <TopBar title="Openings" back="/home" />
       <div className="grid-cards">
-        {getOpenings().map((op) => {
+        {openingsFor(profile.track).map((op) => {
           const total = op.lines.length;
           const done = op.lines.filter((l) => mastery(reviews[lineKey(op.id, l.id)]) === 'mastered').length;
           const learning = op.lines.filter((l) => mastery(reviews[lineKey(op.id, l.id)]) === 'learning').length;

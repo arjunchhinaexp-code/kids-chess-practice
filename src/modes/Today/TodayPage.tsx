@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { getOpenings } from '../../content/openings';
+import { openingsFor } from '../../content/openings';
 import { LESSONS } from '../../content/kids/lessons';
 import { dayStr, isDue, mastery } from '../../engine/leitner';
 import { lineKey, useActiveProfile, useReviews, useStore, type Attempt } from '../../data/store';
 import { TopBar } from '../../ui/TopBar';
 import { UNLOCK_STARS } from '../Lessons/LessonsList';
-import { MAX_LEVEL } from '../../engine/mateLadder';
 
 interface Item {
   to: string;
@@ -51,7 +50,7 @@ export function TodayPage() {
   }
 
   // 2. Opening lines due for recall (or one new line to watch).
-  const ops = getOpenings();
+  const ops = openingsFor(p.track);
   const due = ops.flatMap((op) =>
     op.lines
       .filter((l) => isDue(reviews[lineKey(op.id, l.id)], today))
@@ -66,7 +65,7 @@ export function TodayPage() {
       done: false,
     });
   }
-  if (!kid && due.length === 0) {
+  if (due.length === 0) {
     const fresh = ops.flatMap((op) => op.lines.map((l) => ({ op, l }))).find(({ op, l }) => mastery(reviews[lineKey(op.id, l.id)]) === 'new');
     if (fresh)
       items.push({
@@ -89,9 +88,9 @@ export function TodayPage() {
       done: false,
     });
 
-  // 4. Spot it early (grown-ups; kids get it after the checkmate ladder).
+  // 4. Spot it early (grown-ups only; kids just do mate-in-1s).
   const spotGoal = kid ? 2 : 5;
-  if (!kid || ladderLevel >= MAX_LEVEL) items.push({
+  if (!kid) items.push({
     to: '/puzzles?mode=spot',
     emoji: '🎯',
     title: 'Spot it early',

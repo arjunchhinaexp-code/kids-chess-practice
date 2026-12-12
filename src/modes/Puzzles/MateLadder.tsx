@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import { Board, type BoardArrow, type BoardHighlight } from '../../board/Board';
 import { parseUci, tryMove, turnOf, type Square } from '../../engine/chessUtil';
@@ -7,14 +6,12 @@ import {
   generateMate,
   getLevel,
   LEVEL_UP_STREAK,
-  MATE_LEVELS,
   MAX_LEVEL,
   newLadder,
   type LadderOutcome,
 } from '../../engine/mateLadder';
 import { nextPuzzle } from '../../engine/puzzles';
 import { useActiveProfile, useStore } from '../../data/store';
-import { HoldButton } from '../../profiles/ParentLock';
 import { TopBar } from '../../ui/TopBar';
 import { sound } from '../../ui/sound';
 import { speak } from '../../ui/speak';
@@ -32,7 +29,6 @@ export function MateLadder() {
   const profile = useActiveProfile()!;
   const ladder = useStore((s) => s.mateLadder?.[profile.id]) ?? newLadder();
   const recordLadder = useStore((s) => s.recordLadder);
-  const setLadderLevel = useStore((s) => s.setLadderLevel);
   const addSticker = useStore((s) => s.addSticker);
   const markPlayed = useStore((s) => s.markPuzzlePlayed);
   const recent = useStore((s) => s.recentPuzzles[profile.id]);
@@ -42,11 +38,9 @@ export function MateLadder() {
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
   const [solved, setSolved] = useState(false);
   const [wrong, setWrong] = useState(0);
-  const [hint, setHint] = useState(0);
   const [wrongSq, setWrongSq] = useState<Square | null>(null);
   const [msg, setMsg] = useState<{ text: string; good: boolean } | null>(null);
   const [card, setCard] = useState<{ kind: 'up' | 'down'; level: number; sticker?: string } | null>(null);
-  const [picking, setPicking] = useState(false);
   const [loading, setLoading] = useState(false);
   const busy = useRef(false);
 
@@ -56,7 +50,6 @@ export function MateLadder() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setSolved(false);
       setWrong(0);
-      setHint(0);
       setMsg(null);
       setWrongSq(null);
       const lv = getLevel(level);
@@ -107,10 +100,10 @@ export function MateLadder() {
 
   const lv = getLevel(ladder.level);
   const side = fen ? turnOf(fen) : 'w';
-  const answer = cur ? parseUci(cur.mates[0]) : null;
 
-  function finish() {
-    const outcome: LadderOutcome = wrong > 0 || hint >= 2 ? 'miss' : hint === 1 ? 'helped' : 'clean';
+  /** Returns true when the level changed (a card is shown instead of auto-advancing). */
+  function finish(): boolean {
+    const outcome: LadderOutcome = wrong > 0 ? 'miss' : 'clean';
     const { state, change } = recordLadder(outcome);
     if (change === 'up') {
       let sticker: string | undefined;
@@ -125,6 +118,7 @@ export function MateLadder() {
       setCard({ kind: 'down', level: state.level });
       speak('Let’s practise a bit more on this level.');
     }
+    return change !== null;
   }
 
   function onMove(from: Square, to: Square) {
@@ -136,10 +130,11 @@ export function MateLadder() {
       setLastMove([from, to]);
       setSolved(true);
       sound.good();
-      const text = wrong === 0 && hint === 0 ? '🎉 Checkmate! Perfect!' : '🎉 Checkmate!';
+      const text = wrong === 0 ? '🎉 Checkmate! Perfect!' : '🎉 Checkmate!';
       setMsg({ text, good: true });
       speak('Checkmate! Well done!');
-      finish();
+      const changed = finish();
+      if (!changed) setTimeout(() => void load(useStore.getState().mateLadder[profile.id]?.level ?? 1), 1600);
       return;
     }
     // Show the wrong move for a moment, then take it back.
@@ -148,7 +143,6 @@ export function MateLadder() {
     setFen(r.fen);
     setWrongSq(to);
     setWrong((w) => w + 1);
-    setHint((h) => Math.max(h, 1));
     sound.bad();
     const t = r.move.san.endsWith('+')
       ? 'That’s check, but the king can still escape. Try again!'
@@ -165,8 +159,6 @@ export function MateLadder() {
   const highlights: BoardHighlight[] = [];
   const arrows: BoardArrow[] = [];
   if (wrongSq) highlights.push({ square: wrongSq, color: 'rgba(229,57,53,0.55)' });
-  if (!solved && answer && hint >= 1 && !wrongSq) highlights.push({ square: answer.from, color: 'rgba(33,150,243,0.5)' });
-  if (!solved && answer && hint >= 2) arrows.push({ from: answer.from, to: answer.to, color: '#1e88e5' });
 
   return (
     <div className="page ladder">
@@ -240,51 +232,8 @@ export function MateLadder() {
             <p className="prompt">
               {loading ? 'Getting a puzzle…' : `You are ${side === 'w' ? 'White' : 'Black'}. Checkmate in one move!`}
             </p>
-            <div className="row">
-              <button className="btn small" onClick={() => speak('Checkmate in one move!')}>
-                🔊
-              </button>
-              {!solved && cur && (
-                <button className="btn small" onClick={() => setHint((h) => Math.min(2, h + 1))}>
-                  💡 Hint
-                </button>
-              )}
-            </div>
           </div>
           {msg && <div className={`flash ${msg.good ? 'flash-good' : 'flash-bad'}`}>{msg.text}</div>}
-          {solved && !card && (
-            <button className="btn primary big" onClick={() => void load(useStore.getState().mateLadder[profile.id]?.level ?? 1)}>
-              Next →
-            </button>
-          )}
-          {lv.level >= MAX_LEVEL && (
-            <Link className="btn" to="/puzzles?theme=mateIn1">
-              🧩 Try the big puzzle mode
-            </Link>
-          )}
-          <div className="ladder-footer">
-            {!picking ? (
-              <HoldButton className="btn small" onConfirm={() => setPicking(true)}>
-                Grown-ups: hold to choose level
-              </HoldButton>
-            ) : (
-              <div className="level-picker">
-                {MATE_LEVELS.map((l) => (
-                  <button
-                    key={l.level}
-                    className={`chip ${l.level === lv.level ? 'on' : ''}`}
-                    onClick={() => {
-                      setLadderLevel(l.level);
-                      setPicking(false);
-                      void load(l.level);
-                    }}
-                  >
-                    {l.level}. {l.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
