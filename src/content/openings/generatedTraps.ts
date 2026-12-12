@@ -16,6 +16,7 @@ const CARO_NAMES: Record<string, string> = {
   'Classical Variation': 'Classical (4…Bf5)',
   'Main Line': 'Classical (4…Bf5)',
   'Karpov Variation': 'Karpov (4…Nd7)',
+  'Modern Variation': 'Karpov (4…Nd7)',
   'Two Knights Attack': 'Two Knights (2.Nc3, 3.Nf3)',
   'Maroczy Variation': 'Fantasy (3.f3)',
   'Hillbilly Attack': 'Hillbilly (2.Bc4)',

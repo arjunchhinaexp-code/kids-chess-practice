@@ -21,12 +21,17 @@ export function chaptersOf(op: Opening): Chapter[] {
   const map = new Map<string, Line[]>();
   for (const l of op.lines) map.set(l.chapter, [...(map.get(l.chapter) ?? []), l]);
   const order: ChapterGroup[] = ['variations', 'traps', 'blunders'];
+  // Traps/blunders follow the numbering of the matching variation chapter (e.g. "3. Advance (3.e5)").
+  const varNum = new Map<string, number>();
+  for (const name of map.keys()) if (groupOf(name) === 'variations') varNum.set(shortChapter(name), parseInt(name) || 99);
+  const num = (name: string) =>
+    groupOf(name) === 'variations' ? parseInt(name) || 99 : varNum.get(shortChapter(name)) ?? 99;
   return [...map.entries()]
     .map(([name, lines]) => ({ name, group: groupOf(name), lines }))
     .sort(
       (a, b) =>
         order.indexOf(a.group) - order.indexOf(b.group) ||
-        (parseInt(a.name) || 99) - (parseInt(b.name) || 99) ||
+        num(a.name) - num(b.name) ||
         b.lines.length - a.lines.length ||
         a.name.localeCompare(b.name),
     );
