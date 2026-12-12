@@ -59,10 +59,10 @@ export function Home() {
               nav('/');
             }}
           >
-            Switch player
+            {p.track === 'kid' ? 'Hold to switch player' : 'Switch player'}
           </HoldButton>
           <HoldButton className="btn small" ms={p.track === 'kid' ? 2000 : 1} onConfirm={() => nav('/settings')}>
-            ⚙️
+            {p.track === 'kid' ? '⚙️ Hold' : '⚙️'}
           </HoldButton>
         </div>
       </header>
