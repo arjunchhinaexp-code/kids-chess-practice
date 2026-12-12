@@ -85,5 +85,7 @@
    "band": 2400,
    "count": 2000
   }
- ]
+ ],
+ "open-london": 4708,
+ "open-caro": 4800
 }

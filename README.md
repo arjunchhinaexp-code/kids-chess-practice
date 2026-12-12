@@ -7,13 +7,14 @@ A mobile-first chess practice web app (PWA) for iPhone and iPad, built for two v
 
 ## Features
 
-- **Opening explorer** (Italian, London, Caro-Kann, Queen's Gambit Declined)
+- **Opening explorer**: grown-ups get the **London** (as White, 12 lines) and the **Caro-Kann** (as Black, 16 lines), including traps to spring and traps to avoid, all checked with Stockfish. Kids get the **King's Indian Attack**. (Italian and QGD trees are still in `src/content/openings/` but not shown.)
   - Arrows on the board for every known continuation. Colours: green = main line, blue = also good, orange = opponent, red = mistake, gold = key move.
   - Tap an arrow, a picture card or just make the move. Captions are in plain English ("White's bishop takes the pawn on f7 — check!") with a *why* note for each move.
   - **Map**: the whole opening as a branching tree of mini-boards, coloured by how well you know each line.
   - **Watch → Guided → Recall** for every line. Traps pause on the mistake and then play out the punishment. In "trap to avoid" lines you must find the safe move.
   - Spaced repetition: a line is *mastered* after perfect recall on 3 different days.
 - **Puzzles** from the Lichess puzzle database: a Glicko-2 rating per player (and per theme), filters for mate in 1/2/3, forks, pins, skewers, back rank and more. Missed puzzles come back in **Review** (spaced repetition).
+- **London tricks / Caro-Kann tricks**: real puzzles from Lichess games in your two openings (first 25 moves, you on your side of the board), labelled with the variation.
 - **Spot it early**: after the opponent's move, tap the piece that makes the winning move, then watch the idea play out.
 - **Today**: a daily mix of due opening lines, missed puzzles, Spot it and rated puzzles (plus the next lesson for kids).
 - **Kid lessons**: hungry pieces, free pieces, getting out of check, check vs checkmate, queen mates, ladder mates, back-rank mates, forks, and starting the game (opening rules plus Scholar's Mate defence).

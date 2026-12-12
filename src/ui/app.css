@@ -212,7 +212,7 @@ h2 {
 }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
   .split {
-    grid-template-columns: minmax(0, min(62vw, calc(100dvh - 110px))) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, min(62vw, calc(100dvh - 170px))) minmax(300px, 1fr);
     align-items: start;
   }
   .board-col {

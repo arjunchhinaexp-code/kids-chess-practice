@@ -19,6 +19,28 @@ const PER_BAND = argIdx > 0 ? Number(process.argv[argIdx + 1]) : 2000;
 const MIN = 400;
 const MAX = 2500;
 
+// Puzzles from the grown-up's own openings: real tactics from London and Caro-Kann games,
+// with the solver on "our" side (White in the London, Black in the Caro-Kann).
+const OPENING_SETS = [
+  { id: 'london', solver: 'w', match: (tags) => tags.some((t) => /London_System/.test(t)) },
+  { id: 'caro', solver: 'b', match: (tags) => tags.some((t) => t.startsWith('Caro-Kann_Defense')) },
+];
+const OPENING_PER_BAND = 300;
+const prettyTag = (tags, id) => {
+  const mine = tags
+    .filter((x) => (id === 'london' ? /London_System/.test(x) : x.startsWith('Caro-Kann_Defense_')))
+    .filter((x) => !/Other_variations/.test(x))
+    .sort((a, b) => b.length - a.length);
+  const t = mine[0];
+  if (!t) return '';
+  if (id === 'london') {
+    if (/Accelerated/.test(t)) return 'Accelerated London';
+    if (/Indian_Defense/.test(t)) return 'London vs …Nf6';
+    return 'London';
+  }
+  return t.replace(/^Caro-Kann_Defense_/, '').replace(/_/g, ' ').trim();
+};
+
 async function download() {
   if (fs.existsSync(cacheFile)) return;
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -36,6 +58,7 @@ async function download() {
 
 async function build() {
   const bands = new Map(); // band start -> puzzles
+  const openingBuckets = new Map(OPENING_SETS.map((o) => [o.id, new Map()]));
   const themeCount = new Map();
   // Prefer the zstd command-line tool (handles Lichess's skippable frames); fall back to Node's zlib.
   let input;
@@ -60,8 +83,25 @@ async function build() {
     }
     n++;
     // PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
-    const [id, fen, moves, rating, rd, popularity, plays, themes] = line.split(',');
+    const [id, fen, moves, rating, rd, popularity, plays, themes, , openingTags] = line.split(',');
     const r = Number(rating);
+    if (openingTags) {
+      const tags = openingTags.split(' ');
+      const fullmove = Number(fen.split(' ')[5]);
+      // FEN side to move is the opponent (they play moves[0]); the solver is the other side.
+      const solver = fen.split(' ')[1] === 'w' ? 'b' : 'w';
+      for (const o of OPENING_SETS) {
+        if (o.solver !== solver || !o.match(tags) || fullmove > 25) continue;
+        if (r < 700 || r >= 2300 || Number(rd) > 90 || Number(popularity) < 80 || Number(plays) < 200) continue;
+        const b = Math.floor(r / 100) * 100;
+        const bucket = openingBuckets.get(o.id);
+        const list = bucket.get(b) ?? [];
+        if (list.length < OPENING_PER_BAND) {
+          list.push([id, fen, moves, r, themes, prettyTag(tags, o.id)]);
+          bucket.set(b, list);
+        }
+      }
+    }
     if (r < MIN || r >= MAX) continue;
     if (Number(rd) > 90 || Number(popularity) < 85 || Number(plays) < 300) continue;
     const band = Math.floor(r / 100) * 100;
@@ -76,6 +116,12 @@ async function build() {
   for (const [band, list] of [...bands.entries()].sort((a, b) => a[0] - b[0])) {
     fs.writeFileSync(path.join(outDir, `r${band}.json`), JSON.stringify(list));
     index.bands.push({ band, count: list.length });
+  }
+  for (const [oid, bucket] of openingBuckets) {
+    const all = [...bucket.entries()].sort((a, b) => a[0] - b[0]).flatMap(([, l]) => l);
+    fs.writeFileSync(path.join(outDir, `open-${oid}.json`), JSON.stringify(all));
+    index[`open-${oid}`] = all.length;
+    console.log(`open-${oid}: ${all.length} puzzles`);
   }
   fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify(index, null, 1));
   console.log(`Scanned ${n} puzzles.`);

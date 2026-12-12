@@ -276,7 +276,7 @@ export function PuzzlesPage() {
       <div className="mode-tabs">
         {(
           [
-            ['rated', kid ? 'Puzzles' : 'Rated'],
+            ['rated', 'Rated'],
             ['spot', 'Spot it'],
             ['review', `Review${dueReviews.length ? ` (${dueReviews.length})` : ''}`],
           ] as [Mode, string][]
@@ -347,6 +347,7 @@ export function PuzzlesPage() {
                 {!kid && (
                   <p className="hint">
                     Puzzle rating {puzzle.rating} ·{' '}
+                    {theme.startsWith('op:') && `${THEMES.find((x) => x.id === theme)?.label.slice(2)}${puzzle.variation ? `: ${puzzle.variation}` : ''} · `}
                     {puzzle.themes
                       .map((t) => THEMES.find((x) => x.id === t)?.label)
                       .filter(Boolean)

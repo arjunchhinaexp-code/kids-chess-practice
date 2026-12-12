@@ -38,6 +38,6 @@ describe('opening trees', () => {
   it('known checkmates', () => {
     const ops = OPENING_SOURCES.map(buildOpening);
     const mates = ops.flatMap((o) => o.lines).filter((l) => l.nodes.at(-1)!.san!.endsWith('#'));
-    expect(mates.map((l) => l.id).sort()).toEqual(['legal-mate', 'shilling-danger', 'smothered-danger']);
+    expect(mates.map((l) => l.id).sort()).toEqual(['legal-mate', 'ne6-danger', 'shilling-danger', 'smothered-danger']);
   });
 });

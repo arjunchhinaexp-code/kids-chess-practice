@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { parsePlacement, parseUci, type Square } from './chessUtil';
 
 /** [id, fen, moves (uci, space separated), rating, themes] as stored in public/puzzles/r<band>.json */
-export type PuzzleTuple = [string, string, string, number, string];
+export type PuzzleTuple = [string, string, string, number, string] | [string, string, string, number, string, string];
 
 export interface Puzzle {
   id: string;
@@ -10,6 +10,8 @@ export interface Puzzle {
   moves: string[]; // moves[0] = opponent, then you, opponent, you...
   rating: number;
   themes: string[];
+  /** For opening puzzles: the variation it came from, e.g. "Advance Variation". */
+  variation?: string;
 }
 
 export const toPuzzle = (t: PuzzleTuple): Puzzle => ({
@@ -18,6 +20,7 @@ export const toPuzzle = (t: PuzzleTuple): Puzzle => ({
   moves: t[2].split(' '),
   rating: t[3],
   themes: t[4].split(' '),
+  variation: t[5] || undefined,
 });
 
 export interface ThemeDef {
@@ -28,6 +31,8 @@ export interface ThemeDef {
 
 export const THEMES: ThemeDef[] = [
   { id: 'all', label: 'Mixed', kid: true },
+  { id: 'op:london', label: '♙ London tricks' },
+  { id: 'op:caro', label: '♟ Caro-Kann tricks' },
   { id: 'mateIn1', label: 'Mate in 1', kid: true },
   { id: 'mateIn2', label: 'Mate in 2', kid: true },
   { id: 'mateIn3', label: 'Mate in 3' },
@@ -85,12 +90,32 @@ export function choosePuzzle(
   return null;
 }
 
+const openingCache = new Map<string, Promise<Puzzle[]>>();
+/** Real tactics from one of your openings (built from Lichess opening tags). */
+export function loadOpeningSet(id: string): Promise<Puzzle[]> {
+  let p = openingCache.get(id);
+  if (!p) {
+    p = fetch(`/puzzles/open-${id}.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`opening puzzles ${id}: ${r.status}`);
+        return r.json() as Promise<PuzzleTuple[]>;
+      })
+      .then((l) => l.map(toPuzzle));
+    p.catch(() => openingCache.delete(id));
+    openingCache.set(id, p);
+  }
+  return p;
+}
+
 export async function nextPuzzle(
   target: number,
   theme: string,
   recent: Set<string>,
   maxPieces = 32,
 ): Promise<Puzzle | null> {
+  if (theme.startsWith('op:')) {
+    return choosePuzzle(await loadOpeningSet(theme.slice(3)), target, 'all', recent);
+  }
   const b = bandOf(target);
   const bands = [b, b - 100, b + 100, b - 200, b + 200].filter((x) => BANDS.includes(x));
   // Load the closest band first; widen only if needed (rare themes).

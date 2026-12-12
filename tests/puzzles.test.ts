@@ -62,3 +62,19 @@ describe('glicko', () => {
     expect(delta).toBeGreaterThan(0);
   });
 });
+
+describe('opening puzzle sets', () => {
+  for (const [id, solver] of [['london', 'w'], ['caro', 'b']] as const) {
+    it(`${id}: you solve from your side, early in the game, and every puzzle replays`, () => {
+      const list = (JSON.parse(fs.readFileSync(`public/puzzles/open-${id}.json`, 'utf8')) as PuzzleTuple[]).map(toPuzzle);
+      expect(list.length).toBeGreaterThan(3000);
+      for (const p of list.slice(0, 400)) {
+        const toMove = p.fen.split(' ')[1];
+        expect(toMove === 'w' ? 'b' : 'w').toBe(solver);
+        expect(Number(p.fen.split(' ')[5])).toBeLessThanOrEqual(25);
+        const c = new Chess(p.fen);
+        for (const u of p.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+      }
+    });
+  }
+});

@@ -111,6 +111,18 @@ export function TodayPage() {
     progress: `${Math.min(solvedToday, puzzleGoal)}/${puzzleGoal}`,
   });
 
+  // 6. Grown-ups: tricks from your own openings (London one day, Caro-Kann the next).
+  if (!kid) {
+    const london = new Date().getDate() % 2 === 0;
+    items.push({
+      to: `/puzzles?theme=${london ? 'op:london' : 'op:caro'}`,
+      emoji: london ? '♙' : '♟',
+      title: london ? 'London tricks' : 'Caro-Kann tricks',
+      text: 'Real tactics from games in your opening',
+      done: false,
+    });
+  }
+
   const doneCount = items.filter((i) => i.done).length;
 
   return (
