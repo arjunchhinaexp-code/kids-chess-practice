@@ -8,7 +8,7 @@ import { OpeningsList } from './modes/Openings/OpeningsList';
 import { Explorer } from './modes/Openings/Explorer';
 import { LineTrainer } from './modes/Openings/LineTrainer';
 import { TreeMap } from './modes/Openings/TreeMap';
-import { PracticePicker } from './modes/Openings/PracticePicker';
+import { CheckPicker, PracticePicker } from './modes/Openings/PracticePicker';
 import { LessonsList } from './modes/Lessons/LessonsList';
 import { LessonPlayer } from './modes/Lessons/LessonPlayer';
 import { PuzzlesPage } from './modes/Puzzles/PuzzlesPage';
@@ -57,6 +57,7 @@ export function App() {
         <Route path="/openings" element={<RequireProfile><OpeningsList /></RequireProfile>} />
         <Route path="/openings/:openingId" element={<RequireProfile><Explorer /></RequireProfile>} />
         <Route path="/openings/:openingId/map" element={<RequireProfile><TreeMap /></RequireProfile>} />
+        <Route path="/openings/:openingId/check" element={<RequireProfile><CheckPicker /></RequireProfile>} />
         <Route path="/openings/:openingId/practice" element={<RequireProfile><PracticePicker /></RequireProfile>} />
         <Route path="/openings/:openingId/line/:lineId/:mode" element={<RequireProfile><LineTrainer /></RequireProfile>} />
         <Route path="/lessons" element={<RequireProfile><LessonsList /></RequireProfile>} />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Board, type BoardArrow, type BoardHighlight } from '../../board/Board';
 import { getOpening } from '../../content/openings';
 import { describeMove, type Square } from '../../engine/chessUtil';
@@ -10,11 +10,12 @@ import { TopBar } from '../../ui/TopBar';
 import { sound } from '../../ui/sound';
 import { KIND_LABEL, MASTERY_LABEL } from './kinds';
 
-type Mode = 'watch' | 'guided' | 'recall';
+type Mode = 'watch' | 'guided' | 'recall' | 'check';
 const MODES: { id: Mode; label: string; help: string }[] = [
   { id: 'watch', label: '1 · Watch', help: 'The line plays itself. Read each caption.' },
   { id: 'guided', label: '2 · Guided', help: 'You play your moves. The arrow shows you where.' },
   { id: 'recall', label: '3 · Recall', help: 'Play your moves from memory. No arrows!' },
+  { id: 'check', label: '⚡ Check', help: 'Jump straight to the critical moment and find the right move.' },
 ];
 
 type Status = 'playing' | 'done-ok' | 'done-fail';
@@ -24,11 +25,21 @@ export function LineTrainer() {
   const nav = useNavigate();
   const op = getOpening(openingId);
   const line = op?.lines.find((l) => l.id === lineId);
-  const mode = (['watch', 'guided', 'recall'].includes(modeParam) ? modeParam : 'watch') as Mode;
+  const mode = (['watch', 'guided', 'recall', 'check'].includes(modeParam) ? modeParam : 'watch') as Mode;
+  const [params] = useSearchParams();
+  const chapterQ = params.get('chapter');
+  const kindQ = params.get('kind');
+  /** Check mode starts at the critical moment: before your blunder, or after the opponent's. */
+  const startPly =
+    mode === 'check' && line && line.mistakeIndex >= 0
+      ? line.kind === 'danger'
+        ? line.mistakeIndex
+        : line.mistakeIndex + 1
+      : 0;
   const recordReview = useStore((s) => s.recordReview);
   const reviews = useReviews();
 
-  const [ply, setPly] = useState(0);
+  const [ply, setPly] = useState(startPly);
   const [paused, setPaused] = useState(false);
   const [errors, setErrors] = useState(0);
   const [hint, setHint] = useState(false);
@@ -43,7 +54,7 @@ export function LineTrainer() {
 
   // Reset when the line or mode changes.
   useEffect(() => {
-    setPly(0);
+    setPly(startPly);
     setPaused(false);
     setErrors(0);
     setHint(false);
@@ -73,8 +84,9 @@ export function LineTrainer() {
 
   function finish(ok: boolean) {
     setStatus(ok ? 'done-ok' : 'done-fail');
-    if (mode === 'recall' && op && line) {
-      recordReview(lineKey(op.id, line.id), ok && errors === 0, { hintsUsed: hint ? 1 : 0, ms: Date.now() - startedAt.current });
+    if ((mode === 'recall' || mode === 'check') && op && line) {
+      const key = mode === 'check' ? `check:${op.id}/${line.id}` : lineKey(op.id, line.id);
+      recordReview(key, ok && errors === 0, { hintsUsed: hint ? 1 : 0, ms: Date.now() - startedAt.current });
     }
     if (ok) sound.win();
   }
@@ -172,7 +184,7 @@ export function LineTrainer() {
     <div className="page trainer">
       <TopBar title={line.name} back={`/openings/${op.id}`} />
       <div className="mode-tabs">
-        {MODES.map((md) => (
+        {MODES.filter((md) => md.id !== 'check' || line.kind === 'trap' || line.kind === 'danger').map((md) => (
           <button
             key={md.id}
             className={`mode-tab ${md.id === mode ? 'active' : ''}`}
@@ -236,7 +248,11 @@ export function LineTrainer() {
             {status === 'playing' && !autoplay && (
               <p className="hint">
                 {yourTurn
-                  ? isDanger && ply === stopAt
+                  ? mode === 'check' && ply === startPly
+                    ? isDanger
+                      ? 'Careful: a tempting move here is a common blunder. Find a safe move.'
+                      : 'Your opponent just made a mistake. Punish it!'
+                    : isDanger && ply === stopAt
                     ? 'Careful! Find a SAFE move here.'
                     : `Your move (${yourMovesLeft} to go)`
                   : 'Opponent is thinking…'}
@@ -264,7 +280,7 @@ export function LineTrainer() {
                 <button className="btn" onClick={() => setRunId((r) => r + 1)}>
                   ↺ Again
                 </button>
-                {mode !== 'recall' && (
+                {(mode === 'watch' || mode === 'guided') && (
                   <button
                     className="btn primary"
                     onClick={() =>
@@ -276,8 +292,21 @@ export function LineTrainer() {
                     Next: {mode === 'watch' ? 'Guided' : 'Recall'} →
                   </button>
                 )}
+                {mode === 'check' && (
+                  <button
+                    className="btn primary"
+                    onClick={() => nav(`/openings/${op.id}/check${kindQ ? `?kind=${kindQ}` : ''}`)}
+                  >
+                    Next check →
+                  </button>
+                )}
                 {mode === 'recall' && (
-                  <button className="btn primary" onClick={() => nav(`/openings/${op.id}/practice`)}>
+                  <button
+                    className="btn primary"
+                    onClick={() =>
+                      nav(`/openings/${op.id}/practice${chapterQ ? `?chapter=${encodeURIComponent(chapterQ)}` : ''}`)
+                    }
+                  >
                     Next line →
                   </button>
                 )}

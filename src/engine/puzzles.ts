@@ -31,8 +31,10 @@ export interface ThemeDef {
 
 export const THEMES: ThemeDef[] = [
   { id: 'all', label: 'Mixed', kid: true },
-  { id: 'op:london', label: '♙ London tricks' },
-  { id: 'op:caro', label: '♟ Caro-Kann tricks' },
+  { id: 'op:london:early', label: '♙ London traps (≤ move 12)' },
+  { id: 'op:london:mid', label: '♙ London middlegame' },
+  { id: 'op:caro:early', label: '♟ Caro-Kann traps (≤ move 12)' },
+  { id: 'op:caro:mid', label: '♟ Caro-Kann middlegame' },
   { id: 'mateIn1', label: 'Mate in 1', kid: true },
   { id: 'mateIn2', label: 'Mate in 2', kid: true },
   { id: 'mateIn3', label: 'Mate in 3' },
@@ -114,7 +116,13 @@ export async function nextPuzzle(
   maxPieces = 32,
 ): Promise<Puzzle | null> {
   if (theme.startsWith('op:')) {
-    return choosePuzzle(await loadOpeningSet(theme.slice(3)), target, 'all', recent);
+    // op:<london|caro>[:early|:mid]
+    const [, set, phase] = theme.split(':');
+    const pool = (await loadOpeningSet(set)).filter((p) => {
+      const move = Number(p.fen.split(' ')[5]);
+      return phase === 'early' ? move <= 12 : phase === 'mid' ? move > 12 : true;
+    });
+    return choosePuzzle(pool, target, 'all', recent);
   }
   const b = bandOf(target);
   const bands = [b, b - 100, b + 100, b - 200, b + 200].filter((x) => BANDS.includes(x));

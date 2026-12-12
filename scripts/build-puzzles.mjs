@@ -25,7 +25,7 @@ const OPENING_SETS = [
   { id: 'london', solver: 'w', match: (tags) => tags.some((t) => /London_System/.test(t)) },
   { id: 'caro', solver: 'b', match: (tags) => tags.some((t) => t.startsWith('Caro-Kann_Defense')) },
 ];
-const OPENING_PER_BAND = 300;
+const OPENING_PER_BAND = 400;
 const prettyTag = (tags, id) => {
   const mine = tags
     .filter((x) => (id === 'london' ? /London_System/.test(x) : x.startsWith('Caro-Kann_Defense_')))
@@ -92,7 +92,7 @@ async function build() {
       const solver = fen.split(' ')[1] === 'w' ? 'b' : 'w';
       for (const o of OPENING_SETS) {
         if (o.solver !== solver || !o.match(tags) || fullmove > 25) continue;
-        if (r < 700 || r >= 2300 || Number(rd) > 90 || Number(popularity) < 80 || Number(plays) < 200) continue;
+        if (r < 1300 || r >= 2500 || Number(rd) > 90 || Number(popularity) < 80 || Number(plays) < 200) continue;
         const b = Math.floor(r / 100) * 100;
         const bucket = openingBuckets.get(o.id);
         const list = bucket.get(b) ?? [];

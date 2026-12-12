@@ -88,21 +88,11 @@ export function TodayPage() {
       done: false,
     });
 
-  // 4. Spot it early (grown-ups only; kids just do mate-in-1s).
-  const spotGoal = kid ? 2 : 5;
-  if (!kid) items.push({
-    to: '/puzzles?mode=spot',
-    emoji: '🎯',
-    title: 'Spot it early',
-    text: 'Find the piece that strikes, before moving',
-    done: count('spot') >= spotGoal,
-    progress: `${Math.min(count('spot'), spotGoal)}/${spotGoal}`,
-  });
 
   // 5. Rated puzzles.
   const puzzleGoal = kid ? 5 : 10;
   const solvedToday = kid ? count('mate') : count('puzzle');
-  items.push({
+  if (kid) items.push({
     to: kid ? '/mate' : '/puzzles',
     emoji: kid ? '🪜' : '🧩',
     title: kid ? `Checkmate ladder (level ${ladderLevel})` : 'Rated puzzles',
@@ -111,15 +101,34 @@ export function TodayPage() {
     progress: `${Math.min(solvedToday, puzzleGoal)}/${puzzleGoal}`,
   });
 
-  // 6. Grown-ups: tricks from your own openings (London one day, Caro-Kann the next).
+  // Grown-ups: quick checks on real traps and blunders, then puzzles from your openings.
   if (!kid) {
     const london = new Date().getDate() % 2 === 0;
+    const opId = london ? 'london' : 'caro-kann';
+    const checks = count('check');
     items.push({
-      to: `/puzzles?theme=${london ? 'op:london' : 'op:caro'}`,
+      to: `/openings/${opId}/check?kind=trap`,
+      emoji: '🪤',
+      title: `Traps to set (${london ? 'London' : 'Caro-Kann'})`,
+      text: 'Your opponent slips: find the punishing move',
+      done: checks >= 3,
+      progress: `${Math.min(checks, 3)}/3`,
+    });
+    items.push({
+      to: `/openings/${opId}/check?kind=danger`,
+      emoji: '🚫',
+      title: `Blunder check (${london ? 'London' : 'Caro-Kann'})`,
+      text: 'A common club-level mistake is tempting: find a safe move',
+      done: checks >= 6,
+      progress: `${Math.max(0, Math.min(checks - 3, 3))}/3`,
+    });
+    items.push({
+      to: `/puzzles?theme=${london ? 'op:london:early' : 'op:caro:early'}`,
       emoji: london ? '♙' : '♟',
-      title: london ? 'London tricks' : 'Caro-Kann tricks',
-      text: 'Real tactics from games in your opening',
-      done: false,
+      title: london ? 'London traps (puzzles)' : 'Caro-Kann traps (puzzles)',
+      text: 'Real tactics from the first 12 moves of games in your opening',
+      done: count('puzzle') >= 10,
+      progress: `${Math.min(count('puzzle'), 10)}/10`,
     });
   }
 

@@ -24,6 +24,10 @@ export interface LineSource {
   summary: string;
   /** Shown as a banner at the end of the line. */
   result?: string;
+  /** Groups lines on the opening page, e.g. "Advance (3.e5)" or "Traps: Exchange Variation". */
+  chapter?: string;
+  /** Link to the real game a trap came from. */
+  source?: string;
   /**
    * PGN-like text: "1. e4 {comment} e5 2. Nf3 Nc6".
    * A move ending in "?" is a mistake, "!" is the key (strong) move.
@@ -55,6 +59,8 @@ export interface Line {
   kind: LineKind;
   summary: string;
   result?: string;
+  chapter: string;
+  source?: string;
   nodes: TreeNode[]; // excludes root
   /** Index in nodes of the first mistake, if any. */
   mistakeIndex: number;
@@ -172,6 +178,8 @@ export function buildOpening(src: OpeningSource): Opening {
       kind: ls.kind,
       summary: ls.summary,
       result: ls.result,
+      chapter: ls.chapter ?? 'Main ideas',
+      source: ls.source,
       nodes: path,
       mistakeIndex: path.findIndex((n) => n.mistake),
     });

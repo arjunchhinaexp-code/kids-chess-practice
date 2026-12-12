@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { chaptersOf, linesIn } from './chapters';
 import { MiniBoard } from '../../board/MiniBoard';
 import { getOpening } from '../../content/openings';
 import { colorName, shortMove } from '../../engine/chessUtil';
@@ -22,9 +23,11 @@ const COL_W = 150;
 const ROW_H = 132;
 const BOX = 92;
 
-function buildMap(op: Opening): { root: MapNode; all: MapNode[]; maxDepth: number; rows: number } {
+function buildMap(op: Opening, chapter: string | null): { root: MapNode; all: MapNode[]; maxDepth: number; rows: number } {
+  const lines = linesIn(op, chapter);
+  const inChapter = new Set(lines.map((l) => l.id));
   const lineEnds = new Map<string, string[]>();
-  for (const l of op.lines) {
+  for (const l of lines) {
     const last = l.nodes[l.nodes.length - 1].id;
     lineEnds.set(last, [...(lineEnds.get(last) ?? []), l.id]);
   }
@@ -35,11 +38,12 @@ function buildMap(op: Opening): { root: MapNode; all: MapNode[]; maxDepth: numbe
     const m: MapNode = { node, depth, y: 0, steps, children: [], endsLines: lineEnds.get(node.id) ?? [] };
     maxDepth = Math.max(maxDepth, depth);
     all.push(m);
-    for (const c of node.children) {
+    for (const c of node.children.filter((ch) => ch.lineIds.some((id) => inChapter.has(id)))) {
       let n = c;
       let s = 1;
-      while (n.children.length === 1 && !lineEnds.has(n.id)) {
-        n = n.children[0];
+      const kids = (x: TreeNode) => x.children.filter((ch) => ch.lineIds.some((id) => inChapter.has(id)));
+      while (kids(n).length === 1 && !lineEnds.has(n.id)) {
+        n = kids(n)[0];
         s++;
       }
       m.children.push(visit(n, depth + 1, s));
@@ -62,7 +66,9 @@ export function TreeMap() {
   const reviews = useReviews();
   const [scale, setScale] = useState(() => (window.innerWidth < 700 ? 0.6 : 0.85));
   const scrollRef = useRef<HTMLDivElement>(null);
-  const map = useMemo(() => (op ? buildMap(op) : null), [op]);
+  const [params, setParams] = useSearchParams();
+  const chapter = params.get('chapter');
+  const map = useMemo(() => (op ? buildMap(op, chapter) : null), [op, chapter]);
   // Start with the first position in view.
   useEffect(() => {
     const el = scrollRef.current;
@@ -100,6 +106,20 @@ export function TreeMap() {
           </div>
         }
       />
+      <div className="pad">
+        <select
+          className="chapter-select"
+          value={chapter ?? ''}
+          onChange={(e) => setParams(e.target.value ? { chapter: e.target.value } : {}, { replace: true })}
+        >
+          <option value="">All chapters</option>
+          {chaptersOf(op).map((c) => (
+            <option key={c.name} value={c.name}>
+              {c.name} ({c.lines.length})
+            </option>
+          ))}
+        </select>
+      </div>
       <p className="hint pad">
         Every branch of the opening, as pictures. Tap a board to open it in the explorer. Line ends show how well you
         know them: <b style={{ color: MASTERY_COLOR.new }}>grey</b> not seen,{' '}

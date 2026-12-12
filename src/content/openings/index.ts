@@ -4,8 +4,15 @@ import { london } from './london';
 import { caroKann } from './caroKann';
 import { qgd } from './qgd';
 import { kia } from './kia';
+import { londonTraps, caroTraps } from './generatedTraps';
 
-export const OPENING_SOURCES = [kia, italian, london, caroKann, qgd];
+export const OPENING_SOURCES = [
+  kia,
+  italian,
+  { ...london, lines: [...london.lines, ...londonTraps] },
+  { ...caroKann, lines: [...caroKann.lines, ...caroTraps] },
+  qgd,
+];
 
 /** Kids learn one opening (their coach's choice): the King's Indian Attack. */
 export const KID_OPENING_IDS = ['kia'];

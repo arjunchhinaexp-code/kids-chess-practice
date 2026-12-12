@@ -15,6 +15,7 @@ export const london: OpeningSource = {
   lines: [
     {
       id: 'main-c5',
+      chapter: '1. Main set-up (…d5, …e6, …c5)',
       name: 'Main set-up vs …d5 and …c5',
       kind: 'main',
       summary: 'The standard London: triangle of pawns, bishop to d3, castle.',
@@ -31,6 +32,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'vs-kid',
+      chapter: '5. King’s Indian & Grünfeld set-ups (…g6)',
       name: 'Against …g6 (King’s Indian set-up)',
       kind: 'alt',
       summary: 'Black fianchettoes the bishop. White keeps the same calm set-up.',
@@ -43,6 +45,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'vs-qb6',
+      chapter: '2. Early …Qb6 (hitting b2)',
       name: 'Against early …Qb6 (attacking b2)',
       kind: 'alt',
       summary: 'Black’s queen attacks the b2 pawn. Answer with your own queen to b3.',
@@ -55,6 +58,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'mirror-bf5',
+      chapter: '3. Mirror …Bf5',
       name: 'Against the mirror …Bf5',
       kind: 'alt',
       summary: 'Black copies with the bishop. Offer a trade on d3.',
@@ -66,6 +70,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'nh5-chase',
+      chapter: '4. Bishop hunts (…Nh5, …Bd6)',
       name: 'Bishop chased by …Nh5',
       kind: 'alt',
       summary: 'Black’s knight jumps to h5 to trade off your bishop. Use e5 then g3.',
@@ -78,6 +83,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'qb6-nc3',
+      chapter: '2. Early …Qb6 (hitting b2)',
       name: 'Against …Qb6: the sharp 4.Nc3!',
       kind: 'alt',
       summary: 'Instead of defending b2, develop with Nc3. Grabbing on b2 is now dangerous for Black.',
@@ -90,6 +96,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'trap-qxb2',
+      chapter: '2. Early …Qb6 (hitting b2)',
       name: 'Trap: Black grabs b2',
       kind: 'trap',
       summary: 'After 4.Nc3, if Black takes the b2 pawn, Nxd5! rips open the centre.',
@@ -103,6 +110,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'trap-c4',
+      chapter: '2. Early …Qb6 (hitting b2)',
       name: 'Trap: …c4 drops d5',
       kind: 'trap',
       summary: 'After 4.Nc3, the push …c4? leaves the d5 pawn without a friend.',
@@ -114,6 +122,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'cxd4-qb3',
+      chapter: '1. Main set-up (…d5, …e6, …c5)',
       name: 'When Black takes on d4: hit b7 with Qb3',
       kind: 'alt',
       summary: 'After …cxd4 exd4, the bishop on f5 leaves b7 weak. Qb3 pins Black down.',
@@ -125,6 +134,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'attack-ne5',
+      chapter: '1. Main set-up (…d5, …e6, …c5)',
       name: 'Attacking plan: Ne5 and f4',
       kind: 'alt',
       summary: 'When Black castles, plant a knight on e5 and support it with f4 (a “Stonewall” attack).',
@@ -135,6 +145,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'vs-dutch',
+      chapter: '7. Dutch (…f5) and …b6',
       name: 'Against the Dutch (…f5)',
       kind: 'alt',
       summary: 'The same calm set-up works against …f5. Keep the bishop with h3.',
@@ -146,6 +157,7 @@ export const london: OpeningSource = {
     },
     {
       id: 'vs-b6',
+      chapter: '7. Dutch (…f5) and …b6',
       name: 'Against …b6 (Queen’s Indian style)',
       kind: 'alt',
       summary: 'Black fianchettoes on the queen side. Keep the triangle and develop.',
@@ -153,6 +165,83 @@ export const london: OpeningSource = {
       pgn: `1. d4 Nf6 2. Bf4 e6 3. e3 b6 4. Nf3 Bb7
         5. h3 {A home for the bishop on h2.}
         c5 6. c3 Be7 7. Nbd2 O-O 8. Bd3`,
+    },
+    {
+      id: 'bd6-keep-bishop',
+      chapter: '4. Bishop hunts (…Nh5, …Bd6)',
+      name: 'Against …Bd6: keep your bishop with Bg3, then Ne5',
+      kind: 'alt',
+      summary: 'Black offers to swap dark bishops with …Bd6. Step back to g3; if they trade on g3, recapture with the h-pawn and use the h-file.',
+      result: 'A good London: the e5 knight is strong and Black has no easy plan.',
+      pgn: `1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nd2 {Nd2 first keeps Nf3 flexible and stops …Ne4 ideas.}
+        Bd6 5. Bg3 {Don't trade: your bishop is better than Black's.}
+        O-O 6. Bd3 c5 7. c3 Nc6 8. Ngf3 Qe7 {Black prepares …e5.}
+        9. Ne5 {Jump in before …e5 is possible. If …Bxe5, then dxe5 grabs space.}`,
+    },
+    {
+      id: 'nh5-bg5',
+      chapter: '4. Bishop hunts (…Nh5, …Bd6)',
+      name: 'Against …Nh5 with the knight on d2: Bg5!',
+      kind: 'alt',
+      summary: 'When …Nh5 attacks the bishop and e5 isn’t available, Bg5 hits the queen and keeps the bishop.',
+      result: 'Your bishop survives and the h5 knight is offside.',
+      pgn: `1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3
+        Nh5 {Going after the London bishop.}
+        7. Bg5 {Attack the queen. If …f6, Bh4 and the knight on h5 looks silly.}`,
+    },
+    {
+      id: 'kid-e5-break',
+      chapter: '5. King’s Indian & Grünfeld set-ups (…g6)',
+      name: 'King’s Indian: meeting the …e5 break',
+      kind: 'alt',
+      summary: 'Against …d6 and …e5, keep the bishop safe on h2 and grab space with c4.',
+      result: 'White has more space; the bishop on h2 presses on e5.',
+      pgn: `1. d4 Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 d6
+        5. h3 {Prepares a retreat to h2 so …Nh5 or …e5 doesn't hurt.}
+        O-O 6. Be2 Nbd7 7. O-O e5 {Black's main break.}
+        8. Bh2 {The bishop keeps pressure on e5 from a safe square.}
+        Qe7 9. c4 {Take space on the queen side.}`,
+    },
+    {
+      id: 'grunfeld-setup',
+      chapter: '5. King’s Indian & Grünfeld set-ups (…g6)',
+      name: 'Grünfeld set-up (…g6 and …d5)',
+      kind: 'alt',
+      summary: 'Black puts a pawn on d5 too. Keep the triangle (c3–d4–e3) and develop normally.',
+      result: 'Equal and solid. Watch for …Nh5 hitting the bishop: have h3 or Bg5 ready.',
+      pgn: `1. d4 Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 O-O 5. Be2 d5 6. O-O c5 7. c3 Nc6
+        8. Nbd2 {Standard. Next: Ne5 or dxc5 and b4.}`,
+    },
+    {
+      id: 'benoni-d5',
+      chapter: '6. Early …c5 (Benoni style)',
+      name: 'Against 2…c5: push d5!',
+      kind: 'alt',
+      summary: 'After 1…Nf6 2.Bf4 c5, d5 grabs space. If …Qb6, Nc3 offers the b2 pawn for fast development.',
+      result: 'A sharp but healthy position: White is fully developed if Black takes on b2.',
+      pgn: `1. d4 Nf6 2. Bf4 c5 3. d5 {Grab space.}
+        Qb6 4. Nc3 {Develop. b2 is a gambit pawn here.}
+        Qxb2 5. Bd2 {The bishop guards c3. Next Rb1 kicks the queen and you lead in development.}`,
+    },
+    {
+      id: 'c5-e3-qb6',
+      chapter: '6. Early …c5 (Benoni style)',
+      name: 'Against 2…c5 with 3.e3: the same Nc3 idea',
+      kind: 'alt',
+      summary: 'If you play the calm 3.e3 and Black goes …Qb6, Nc3 again. Taking on b2 is equal, but Black must be precise.',
+      result: 'Balanced: Black has to find …Nd5. Club players often go wrong here.',
+      pgn: `1. d4 Nf6 2. Bf4 c5 3. e3 Qb6 4. Nc3 Qxb2 5. Nb5 {Threatening Nc7+ and Rb1.}`,
+    },
+    {
+      id: 'chigorin',
+      chapter: '8. …Nc6 (Chigorin style)',
+      name: 'Against …Nc6 and …Bf5',
+      kind: 'alt',
+      summary: 'Black blocks the c-pawn with …Nc6. Play c4 to hit d5 and develop.',
+      result: 'Comfortable for White: more space on the queen side.',
+      pgn: `1. d4 d5 2. Bf4 Nc6 3. e3 Bf5
+        4. c4 {With the knight on c6, c4 is the best way to challenge d5.}
+        e6 5. Nc3 Nf6 6. Nf3`,
     },
   ],
 };

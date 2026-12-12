@@ -36,7 +36,7 @@ export interface Settings {
 export interface Attempt {
   id: string;
   profileId: string;
-  itemType: 'line' | 'lesson' | 'puzzle' | 'spot' | 'mate';
+  itemType: 'line' | 'lesson' | 'puzzle' | 'spot' | 'mate' | 'check';
   itemId: string;
   correct: boolean;
   hintsUsed: number;
@@ -227,7 +227,23 @@ export const useStore = create<State>()(
         set((s) => ({ savedPuzzles: { ...s.savedPuzzles, [pid]: { ...s.savedPuzzles[pid], [t[0]]: t } } }));
       },
     }),
-    { name: 'kcp-store', version: 1 },
+    {
+      name: 'kcp-store',
+      version: 2,
+      migrate: (persisted, version) => {
+        const st = persisted as State;
+        // v2: grown-ups' puzzle ratings start at 1700 (1400 was too easy for a ~1300–1400 player).
+        if (version < 2 && st?.profiles) {
+          for (const p of st.profiles) {
+            const r = st.ratings?.[p.id]?.overall;
+            if (p.track === 'adult' && r && r.rating < 1700) {
+              st.ratings[p.id] = { ...st.ratings[p.id], overall: { ...r, rating: 1700, rd: Math.max(r.rd, 200) } };
+            }
+          }
+        }
+        return st;
+      },
+    },
   ),
 );
 

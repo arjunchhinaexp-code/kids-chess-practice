@@ -24,7 +24,7 @@ type Status = 'loading' | 'opponent' | 'yours' | 'done' | 'empty' | 'error';
 const PUZZLE_RD = 75;
 
 export function startRating(track: 'kid' | 'adult') {
-  return newRating(track === 'kid' ? 600 : 1400);
+  return newRating(track === 'kid' ? 600 : 1700);
 }
 
 export function PuzzlesPage() {
@@ -347,7 +347,7 @@ export function PuzzlesPage() {
                 {!kid && (
                   <p className="hint">
                     Puzzle rating {puzzle.rating} ·{' '}
-                    {theme.startsWith('op:') && `${THEMES.find((x) => x.id === theme)?.label.slice(2)}${puzzle.variation ? `: ${puzzle.variation}` : ''} · `}
+                    {theme.startsWith('op:') && `${THEMES.find((x) => x.id === theme)?.label.slice(2)}${puzzle.variation ? `: ${puzzle.variation}` : ''} · move ${puzzle.fen.split(' ')[5]} · `}
                     {puzzle.themes
                       .map((t) => THEMES.find((x) => x.id === t)?.label)
                       .filter(Boolean)

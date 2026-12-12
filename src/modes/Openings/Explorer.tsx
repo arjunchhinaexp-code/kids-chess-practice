@@ -10,6 +10,7 @@ import { lineKey, useReviews, useSettings, useStore } from '../../data/store';
 import { TopBar } from '../../ui/TopBar';
 import { sound } from '../../ui/sound';
 import { KIND_LABEL, MASTERY_LABEL } from './kinds';
+import { ChapterList } from './ChapterList';
 
 function moveTag(op: Opening, n: TreeNode): { label: string; cls: string } {
   if (n.mistake) return { label: 'Mistake!', cls: 'tag-red' };
@@ -192,6 +193,8 @@ export function Explorer() {
             </section>
           )}
 
+          {!node.parent && <ChapterList op={op} />}
+          {node.parent && (
           <section>
             <h2 className="section-title">Lines from here</h2>
             <ul className="line-list">
@@ -221,6 +224,7 @@ export function Explorer() {
               })}
             </ul>
           </section>
+          )}
         </div>
       </div>
     </div>

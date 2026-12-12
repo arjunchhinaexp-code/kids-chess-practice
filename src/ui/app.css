@@ -1001,3 +1001,63 @@ h2 {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Opening chapters */
+.chapter-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chapter {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.chapter-head {
+  width: 100%;
+  border: none;
+  background: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.chapter-name {
+  font-weight: 700;
+}
+.chapter-count {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.chapter-head .bar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+.chapter-body {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chapter-body .line-item {
+  box-shadow: none;
+  border: 1px solid #e3e8ea;
+}
+.check-all {
+  margin: 0 0 8px;
+}
+.chapter-select {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  padding: 0 10px;
+  max-width: 100%;
+  font: inherit;
+  background: #fff;
+}

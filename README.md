@@ -7,6 +7,7 @@ A mobile-first chess practice web app (PWA) for iPhone and iPad, built for two v
 
 ## Features
 
+- **Opening course by chapters** (variations, traps you can set, blunders to avoid; traps and blunders mined from real Lichess games and engine-checked) with a ⚡ quick-check drill.
 - **Opening explorer**: grown-ups get the **London** (as White, 12 lines) and the **Caro-Kann** (as Black, 16 lines), including traps to spring and traps to avoid, all checked with Stockfish. Kids get the **King's Indian Attack**. (Italian and QGD trees are still in `src/content/openings/` but not shown.)
   - Arrows on the board for every known continuation. Colours: green = main line, blue = also good, orange = opponent, red = mistake, gold = key move.
   - Tap an arrow, a picture card or just make the move. Captions are in plain English ("White's bishop takes the pawn on f7 — check!") with a *why* note for each move.
@@ -48,6 +49,18 @@ Without these settings the app works fully offline on each device.
 # needs the `zstd` tool; downloads ~300 MB into scripts/.cache/
 curl -o scripts/.cache/lichess_db_puzzle.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
 node scripts/build-puzzles.mjs --per-band 2000
+```
+
+### Rebuilding the trap library and checking lines with Stockfish
+
+```bash
+npm i --no-save stockfish   # or anywhere; point STOCKFISH_JS at its single-threaded build
+export STOCKFISH_JS=node_modules/stockfish/src/stockfish-17.1-lite-single-03e3232.js
+# Traps/blunders from real games (needs lichess.org; downloads are cached in scripts/.cache/games)
+OPENINGS=london PER_GROUP=15 npx tsx scripts/build-traps.mts
+OPENINGS=caro PER_GROUP=6 npx tsx scripts/build-traps.mts
+# Engine-check every line of an opening
+npx tsx scripts/check-lines.mts london caro-kann
 ```
 
 ### Adding an opening
