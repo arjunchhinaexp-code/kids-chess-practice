@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useActiveProfile, useSettings, useStore } from '../data/store';
 import { TopBar } from '../ui/TopBar';
 import { HoldButton } from './ParentLock';
@@ -21,6 +21,11 @@ export function SettingsPage() {
         <h2>
           {p.avatar} {p.name}
         </h2>
+        {p.track === 'kid' && (
+          <Link className="btn" to={`/progress/${p.id}`}>
+            📊 View {p.name}’s progress
+          </Link>
+        )}
         <label className="toggle">
           <input type="checkbox" checked={s.speak} onChange={(e) => update({ speak: e.target.checked })} /> Read
           instructions aloud

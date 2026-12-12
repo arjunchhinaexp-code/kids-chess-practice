@@ -1,6 +1,6 @@
 import type { ReviewState } from '../engine/leitner';
 import type { PuzzleTuple } from '../engine/puzzles';
-import type { LessonResult, Profile, Rating, Settings } from './store';
+import type { Attempt, LessonResult, Profile, Rating, Settings } from './store';
 import type { LadderState } from '../engine/mateLadder';
 
 /** Everything about one player, as stored in the cloud. */
@@ -14,6 +14,8 @@ export interface ProfileDoc {
   savedPuzzles: Record<string, PuzzleTuple>;
   recentPuzzles: string[];
   mateLadder?: LadderState;
+  /** Recent practice log (for the parent's progress page on other devices). */
+  activity?: Attempt[];
 }
 
 /** The slice of app state that sync reads and writes. */
@@ -28,6 +30,14 @@ export interface SyncableState {
   recentPuzzles: Record<string, string[]>;
   deletedProfiles: Record<string, number>;
   mateLadder: Record<string, LadderState>;
+  outbox: Attempt[];
+}
+
+const ACTIVITY_SYNC_MAX = 1500;
+function mergeActivity(a: Attempt[] = [], b: Attempt[] = []): Attempt[] {
+  const byId = new Map<string, Attempt>();
+  for (const x of [...a, ...b]) byId.set(x.id, x);
+  return [...byId.values()].sort((x, y) => x.createdAt - y.createdAt).slice(-ACTIVITY_SYNC_MAX);
 }
 
 export function extractDoc(s: SyncableState, pid: string): ProfileDoc | null {
@@ -43,6 +53,7 @@ export function extractDoc(s: SyncableState, pid: string): ProfileDoc | null {
     savedPuzzles: s.savedPuzzles[pid] ?? {},
     recentPuzzles: s.recentPuzzles[pid] ?? [],
     mateLadder: s.mateLadder?.[pid],
+    activity: s.outbox.filter((a) => a.profileId === pid).slice(-ACTIVITY_SYNC_MAX),
   };
 }
 
@@ -79,6 +90,7 @@ export function mergeDocs(a: ProfileDoc, b: ProfileDoc): ProfileDoc {
     settings,
     savedPuzzles: { ...a.savedPuzzles, ...b.savedPuzzles },
     recentPuzzles: recent.slice(-500),
+    activity: mergeActivity(a.activity, b.activity),
     mateLadder:
       !a.mateLadder || (b.mateLadder && b.mateLadder.updatedAt > a.mateLadder.updatedAt) ? b.mateLadder : a.mateLadder,
   };
@@ -109,6 +121,7 @@ export function applyDocs(s: SyncableState, docs: ProfileDoc[]): Partial<Syncabl
     recentPuzzles: { ...s.recentPuzzles },
     deletedProfiles: { ...s.deletedProfiles },
     mateLadder: { ...s.mateLadder },
+    outbox: [...s.outbox],
   };
   for (const d of docs) {
     const pid = d.profile.id;
@@ -130,6 +143,11 @@ export function applyDocs(s: SyncableState, docs: ProfileDoc[]): Partial<Syncabl
     out.savedPuzzles[pid] = d.savedPuzzles;
     out.recentPuzzles[pid] = d.recentPuzzles;
     if (d.mateLadder) out.mateLadder[pid] = d.mateLadder;
+    if (d.activity?.length) {
+      const have = new Set(out.outbox.map((a) => a.id));
+      const added = d.activity.filter((a) => !have.has(a.id));
+      if (added.length) out.outbox = [...out.outbox, ...added].sort((x, y) => x.createdAt - y.createdAt);
+    }
   }
   return out;
 }

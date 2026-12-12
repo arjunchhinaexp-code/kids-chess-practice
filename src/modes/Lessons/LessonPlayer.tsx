@@ -5,12 +5,25 @@ import { Board, type BoardArrow, type BoardHighlight, type BoardMark } from '../
 import { getLesson, LESSONS, type LessonTask } from '../../content/kids/lessons';
 import { parseUci, tryMove, turnOf, type Square } from '../../engine/chessUtil';
 import { applyFreeMove, countColor, freeDests } from '../../engine/freeMoves';
-import { useActiveProfile, useStore } from '../../data/store';
+import { useActiveProfile, useStore, type AttemptInfo } from '../../data/store';
+
+type TaskLog = AttemptInfo;
 import { TopBar } from '../../ui/TopBar';
 import { speak } from '../../ui/speak';
 import { sound } from '../../ui/sound';
 
 const STICKERS = ['🦄', '🐉', '🚀', '🏆', '🦖', '🌈', '🍩', '⚡', '🐳', '🎸', '🦉', '🍕', '🦋', '🐢', '🎈'];
+
+/** The expected answer from the task's starting position (for the parent review page). */
+function answerOf(task: LessonTask): string | undefined {
+  if (task.kind !== 'play') return undefined;
+  if (task.line) return task.line[0].split('|')[0];
+  if (task.mate) {
+    const m = new Chess(task.fen).moves({ verbose: true }).find((x) => x.san.endsWith('#'));
+    return m ? `${m.from}${m.to}` : undefined;
+  }
+  return undefined;
+}
 
 export function starsFor(mistakes: number) {
   return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
@@ -22,6 +35,7 @@ export function LessonPlayer() {
   const nav = useNavigate();
   const profile = useActiveProfile()!;
   const recordLesson = useStore((s) => s.recordLesson);
+  const logAttempt = useStore((s) => s.logAttempt);
   const addSticker = useStore((s) => s.addSticker);
   const prevStars = useStore((s) => s.lessons[profile.id]?.[lessonId]?.stars ?? 0);
 
@@ -37,7 +51,8 @@ export function LessonPlayer() {
 
   if (!lesson) return <div className="page">Lesson not found.</div>;
 
-  function next(taskMistakes: number) {
+  function next(taskMistakes: number, info: TaskLog) {
+    logAttempt('lesson', `${lesson!.id}#${index + 1}`, taskMistakes === 0, info);
     const total = mistakes + taskMistakes;
     setMistakes(total);
     if (index + 1 < lesson!.tasks.length) setIndex(index + 1);
@@ -127,10 +142,12 @@ export function LessonPlayer() {
   );
 }
 
-function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: number) => void }) {
+function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: number, info: TaskLog) => void }) {
   const profile = useActiveProfile()!;
   const [fen, setFen] = useState(task.fen);
   const [mistakes, setMistakes] = useState(0);
+  const wrongMoves = useRef<string[]>([]);
+  const shownAt = useRef(Date.now());
   const [hint, setHint] = useState(0);
   const [moves, setMoves] = useState(0);
   const [step, setStep] = useState(0); // index into task.line
@@ -213,6 +230,7 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
         success(task.explain);
       } else {
         const msg = r.move.san.endsWith('+') ? 'That’s check, but the king can still escape. Try again!' : 'Not checkmate yet. Try again!';
+        wrongMoves.current.push(`${from}${to}`);
         flashWrong(r.fen, from, to, msg);
       }
       return;
@@ -245,6 +263,7 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
         }
       }, 700);
     } else {
+      wrongMoves.current.push(`${from}${to}`);
       flashWrong(r.fen, from, to, 'Hmm, not that one. Try again!');
     }
   }
@@ -347,7 +366,21 @@ function TaskView({ task, onDone }: { task: LessonTask; onDone: (mistakes: numbe
         )}
         {feedback && <div className={`flash ${feedback.good ? 'flash-good' : 'flash-bad'}`}>{feedback.text}</div>}
         {solved && (
-          <button className="btn primary big" onClick={() => onDone(mistakes)}>
+          <button
+            className="btn primary big"
+            onClick={() =>
+              onDone(mistakes, {
+                fen: task.fen,
+                wrong: [...wrongMoves.current],
+                answer: answerOf(task),
+                detail:
+                  task.kind === 'eat' || task.kind === 'reach'
+                    ? `${task.prompt} (${moves} moves, best ${task.par})`
+                    : task.prompt,
+                ms: Date.now() - shownAt.current,
+              })
+            }
+          >
             Next →
           </button>
         )}

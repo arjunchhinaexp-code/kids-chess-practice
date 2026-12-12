@@ -1061,3 +1061,158 @@ h2 {
   font: inherit;
   background: #fff;
 }
+
+/* Progress page */
+.progress-wrap {
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1000px;
+}
+.progress-wrap h2 {
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-value {
+  font-size: 1.7em;
+  font-weight: 800;
+}
+.stat-label,
+.stat-note {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 2px;
+  height: 160px;
+  align-items: end;
+  border-bottom: 1px solid #d5dde0;
+}
+.bar-col {
+  border: none;
+  background: none;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  min-width: 0;
+}
+.bar-plot {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bar-fill {
+  width: min(24px, 70%);
+  border-radius: 4px 4px 0 0;
+  min-height: 3px;
+}
+.bar-col.on .bar-plot {
+  background: rgba(37, 125, 224, 0.08);
+  border-radius: 6px;
+}
+.bar-label {
+  font-size: 0.75em;
+  color: var(--muted);
+  padding-top: 4px;
+}
+.bar-tip {
+  margin-top: 8px;
+  font-size: 0.92em;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e6ecee;
+}
+.day-log {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day-log li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.day-log em {
+  color: var(--good);
+  font-style: normal;
+  font-weight: 600;
+}
+.mistake-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.mistake {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mistake .mini-board {
+  width: 100%;
+  border-radius: 6px;
+}
+.mistake-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.key {
+  display: inline-block;
+  width: 12px;
+  height: 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.key.red {
+  background: #e53935;
+}
+.key.green {
+  background: #43a047;
+}
+.lesson-stars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.lesson-stars li {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #eef2f3;
+}

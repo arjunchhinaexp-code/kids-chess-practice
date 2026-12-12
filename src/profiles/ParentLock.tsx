@@ -17,6 +17,10 @@ export function HoldButton({
   const start = useRef(0);
 
   function begin() {
+    if (ms <= 1) {
+      onConfirm(); // no lock (grown-ups): a plain tap
+      return;
+    }
     start.current = performance.now();
     const tick = () => {
       const p = Math.min(1, (performance.now() - start.current) / ms);

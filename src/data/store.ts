@@ -42,7 +42,15 @@ export interface Attempt {
   hintsUsed: number;
   ms: number;
   createdAt: number;
+  /** For reviewing mistakes: the position, the wrong moves tried (uci) and the right answer (uci). */
+  fen?: string;
+  wrong?: string[];
+  answer?: string;
+  /** Short human text: the task prompt, the drill mode, "won in 4 moves (best 3)"… */
+  detail?: string;
 }
+
+export type AttemptInfo = Pick<Attempt, 'fen' | 'wrong' | 'answer' | 'detail'> & { ms?: number; hintsUsed?: number };
 
 interface State {
   profiles: Profile[];
@@ -71,16 +79,20 @@ interface State {
   updateProfile(id: string, patch: Partial<Profile>): void;
   removeProfile(id: string): void;
   setActive(id: string | null): void;
-  recordReview(key: string, correct: boolean, meta?: { hintsUsed?: number; ms?: number }): ReviewState;
+  recordReview(key: string, correct: boolean, meta?: AttemptInfo): ReviewState;
+  logAttempt(itemType: Attempt['itemType'], itemId: string, correct: boolean, info?: AttemptInfo): void;
   recordLesson(lessonId: string, stars: number): void;
   setRating(theme: string, r: Rating): void;
   addSticker(id: string): void;
   updateSettings(patch: Partial<Settings>): void;
   markPuzzlePlayed(id: string): void;
   savePuzzle(t: PuzzleTuple): void;
-  recordLadder(outcome: LadderOutcome): { state: LadderState; change: 'up' | 'down' | null };
+  recordLadder(outcome: LadderOutcome, info?: AttemptInfo): { state: LadderState; change: 'up' | 'down' | null };
   setLadderLevel(level: number): void;
 }
+
+/** Activity log kept on the device (all players together). */
+export const OUTBOX_MAX = 6000;
 
 export const DEFAULT_SETTINGS: Settings = { speak: true, sounds: true, showNotation: false };
 
@@ -146,10 +158,14 @@ export const useStore = create<State>()(
           hintsUsed: meta?.hintsUsed ?? 0,
           ms: meta?.ms ?? 0,
           createdAt: Date.now(),
+          fen: meta?.fen,
+          wrong: meta?.wrong,
+          answer: meta?.answer,
+          detail: meta?.detail,
         };
         set((s) => ({
           reviews: { ...s.reviews, [pid]: { ...s.reviews[pid], [key]: next } },
-          outbox: [...s.outbox, attempt].slice(-2000),
+          outbox: [...s.outbox, attempt].slice(-OUTBOX_MAX),
         }));
         return next;
       },
@@ -191,24 +207,48 @@ export const useStore = create<State>()(
           recentPuzzles: { ...s.recentPuzzles, [pid]: [...(s.recentPuzzles[pid] ?? []), id].slice(-500) },
         }));
       },
-      recordLadder(outcome) {
+      recordLadder(outcome, info) {
         const pid = get().activeId!;
-        const res = ladderStep(get().mateLadder[pid] ?? newLadder(), outcome);
+        const before = get().mateLadder[pid] ?? newLadder();
+        const res = ladderStep(before, outcome);
         const attempt: Attempt = {
           id: uid(),
           profileId: pid,
           itemType: 'mate',
-          itemId: `L${res.state.level}`,
+          itemId: `L${before.level}`, // the level the puzzle was played at
           correct: outcome !== 'miss',
           hintsUsed: outcome === 'clean' ? 0 : 1,
-          ms: 0,
+          ms: info?.ms ?? 0,
           createdAt: Date.now(),
+          fen: info?.fen,
+          wrong: info?.wrong,
+          answer: info?.answer,
+          detail: res.change ? `level ${res.change === 'up' ? 'up' : 'down'} to ${res.state.level}` : info?.detail,
         };
         set((s) => ({
           mateLadder: { ...s.mateLadder, [pid]: res.state },
-          outbox: [...s.outbox, attempt].slice(-2000),
+          outbox: [...s.outbox, attempt].slice(-OUTBOX_MAX),
         }));
         return res;
+      },
+      logAttempt(itemType, itemId, correct, info) {
+        const pid = get().activeId;
+        if (!pid) return;
+        const attempt: Attempt = {
+          id: uid(),
+          profileId: pid,
+          itemType,
+          itemId,
+          correct,
+          hintsUsed: info?.hintsUsed ?? 0,
+          ms: info?.ms ?? 0,
+          createdAt: Date.now(),
+          fen: info?.fen,
+          wrong: info?.wrong,
+          answer: info?.answer,
+          detail: info?.detail,
+        };
+        set((s) => ({ outbox: [...s.outbox, attempt].slice(-OUTBOX_MAX) }));
       },
       setLadderLevel(level) {
         const pid = get().activeId;

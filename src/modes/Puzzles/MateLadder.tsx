@@ -38,6 +38,8 @@ export function MateLadder() {
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
   const [solved, setSolved] = useState(false);
   const [wrong, setWrong] = useState(0);
+  const wrongMoves = useRef<string[]>([]);
+  const shownAt = useRef(Date.now());
   const [wrongSq, setWrongSq] = useState<Square | null>(null);
   const [msg, setMsg] = useState<{ text: string; good: boolean } | null>(null);
   const [card, setCard] = useState<{ kind: 'up' | 'down'; level: number; sticker?: string } | null>(null);
@@ -50,6 +52,8 @@ export function MateLadder() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setSolved(false);
       setWrong(0);
+      wrongMoves.current = [];
+      shownAt.current = Date.now();
       setMsg(null);
       setWrongSq(null);
       const lv = getLevel(level);
@@ -104,7 +108,12 @@ export function MateLadder() {
   /** Returns true when the level changed (a card is shown instead of auto-advancing). */
   function finish(): boolean {
     const outcome: LadderOutcome = wrong > 0 ? 'miss' : 'clean';
-    const { state, change } = recordLadder(outcome);
+    const { state, change } = recordLadder(outcome, {
+      fen: cur?.fen,
+      wrong: [...wrongMoves.current],
+      answer: cur?.mates[0],
+      ms: Date.now() - shownAt.current,
+    });
     if (change === 'up') {
       let sticker: string | undefined;
       if (state.level > ladder.best) {
@@ -143,6 +152,7 @@ export function MateLadder() {
     setFen(r.fen);
     setWrongSq(to);
     setWrong((w) => w + 1);
+    wrongMoves.current.push(`${from}${to}`);
     sound.bad();
     const t = r.move.san.endsWith('+')
       ? 'That’s check, but the king can still escape. Try again!'

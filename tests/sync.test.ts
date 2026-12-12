@@ -50,6 +50,7 @@ describe('sync merge', () => {
       recentPuzzles: {},
       deletedProfiles: {},
       mateLadder: {},
+      outbox: [],
     };
     const next = applyDocs(state, [m]);
     expect(next.profiles).toHaveLength(0);

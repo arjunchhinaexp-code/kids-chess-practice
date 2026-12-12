@@ -37,6 +37,7 @@ export function LineTrainer() {
         : line.mistakeIndex + 1
       : 0;
   const recordReview = useStore((s) => s.recordReview);
+  const logAttempt = useStore((s) => s.logAttempt);
   const reviews = useReviews();
 
   const [ply, setPly] = useState(startPly);
@@ -86,7 +87,13 @@ export function LineTrainer() {
     setStatus(ok ? 'done-ok' : 'done-fail');
     if ((mode === 'recall' || mode === 'check') && op && line) {
       const key = mode === 'check' ? `check:${op.id}/${line.id}` : lineKey(op.id, line.id);
-      recordReview(key, ok && errors === 0, { hintsUsed: hint ? 1 : 0, ms: Date.now() - startedAt.current });
+      recordReview(key, ok && errors === 0, {
+        hintsUsed: hint ? 1 : 0,
+        ms: Date.now() - startedAt.current,
+        detail: `${mode}: ${line.name}`,
+      });
+    } else if (op && line) {
+      logAttempt('line', `${op.id}/${line.id}`, ok, { ms: Date.now() - startedAt.current, detail: `${mode}: ${line.name}` });
     }
     if (ok) sound.win();
   }

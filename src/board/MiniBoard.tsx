@@ -6,6 +6,7 @@ interface Props {
   fen: string;
   orientation?: 'white' | 'black';
   arrow?: { from: Square; to: Square; color: string } | null;
+  arrows?: { from: Square; to: Square; color: string }[];
   lastMove?: { from: Square; to: Square } | null;
   className?: string;
 }
@@ -19,7 +20,7 @@ function xy(sq: Square, flip: boolean) {
 }
 
 /** Small, static board used for thumbnails. */
-export function MiniBoard({ fen, orientation = 'white', arrow, lastMove, className }: Props) {
+export function MiniBoard({ fen, orientation = 'white', arrow, arrows = [], lastMove, className }: Props) {
   const flip = orientation === 'black';
   const pieces = useMemo(() => {
     const out: { t: string; sq: Square }[] = [];
@@ -44,10 +45,9 @@ export function MiniBoard({ fen, orientation = 'white', arrow, lastMove, classNa
         const { x, y } = xy(p.sq, flip);
         return <use key={p.sq} href={`#${p.t}`} x={x} y={y} />;
       })}
-      {arrow &&
-        (() => {
-          const a = xy(arrow.from, flip);
-          const b = xy(arrow.to, flip);
+      {[...(arrow ? [arrow] : []), ...arrows].map((ar, i) => {
+          const a = xy(ar.from, flip);
+          const b = xy(ar.to, flip);
           const x1 = a.x + SQ / 2,
             y1 = a.y + SQ / 2,
             x2 = b.x + SQ / 2,
@@ -59,12 +59,12 @@ export function MiniBoard({ fen, orientation = 'white', arrow, lastMove, classNa
           const p1 = `${hx + Math.cos(ang + Math.PI / 2) * 9},${hy + Math.sin(ang + Math.PI / 2) * 9}`;
           const p2 = `${hx + Math.cos(ang - Math.PI / 2) * 9},${hy + Math.sin(ang - Math.PI / 2) * 9}`;
           return (
-            <g opacity={0.85}>
-              <line x1={x1} y1={y1} x2={hx} y2={hy} stroke={arrow.color} strokeWidth={7} />
-              <polygon points={`${x2},${y2} ${p1} ${p2}`} fill={arrow.color} />
+            <g key={i} opacity={0.85}>
+              <line x1={x1} y1={y1} x2={hx} y2={hy} stroke={ar.color} strokeWidth={7} />
+              <polygon points={`${x2},${y2} ${p1} ${p2}`} fill={ar.color} />
             </g>
           );
-        })()}
+        })}
     </svg>
   );
 }

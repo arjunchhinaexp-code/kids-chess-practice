@@ -31,7 +31,13 @@ export function Home() {
   const rating = useStore((s) => s.ratings[p.id]?.overall?.rating);
   const setActive = useStore((s) => s.setActive);
   const nav = useNavigate();
-  const tiles = p.track === 'kid' ? KID_TILES : ADULT_TILES;
+  const hasKids = useStore((s) => s.profiles.some((x) => x.track === 'kid'));
+  const tiles =
+    p.track === 'kid'
+      ? KID_TILES
+      : hasKids
+        ? [...ADULT_TILES, { to: '/progress', emoji: '👪', title: 'Family progress', text: 'See what your child practised and where they slipped' }]
+        : ADULT_TILES;
   return (
     <div className="page home">
       <header className="home-head">
