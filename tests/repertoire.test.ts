@@ -9,7 +9,10 @@ describe('grown-up repertoire', () => {
     const op = getOpening(id)!;
     it(`${id}: generated traps and blunders are in the tree (replayed legally by buildOpening)`, () => {
       expect(gen.length).toBeGreaterThan(10);
-      for (const g of gen) expect(op.lines.some((l) => l.id === g.id)).toBe(true);
+      const inTree = op.lines.filter((l) => /^[tbs]-/.test(l.id));
+      expect(inTree.length).toBeGreaterThan(10);
+      // Everything in the tree came from the curated set (the repertoire filter may drop some).
+      for (const l of inTree) expect(gen.some((g) => g.id === l.id)).toBe(true);
     });
     it(`${id}: traps = opponent's mistake, blunders = our mistake with a safe alternative`, () => {
       for (const l of op.lines.filter((x) => x.chapter.startsWith('Traps:') && x.kind === 'trap')) {

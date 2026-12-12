@@ -1,4 +1,4 @@
-import type { LineSource } from '../../engine/openingTree';
+import { tokenize, type LineSource } from '../../engine/openingTree';
 import londonRaw from './generated/london-traps.json';
 import caroRaw from './generated/caro-traps.json';
 
@@ -8,6 +8,9 @@ import caroRaw from './generated/caro-traps.json';
  * no near-duplicates, and every blunder keeps its "safe move" partner line.
  */
 type Raw = LineSource & { rating?: number };
+
+/** Puzzle ids dropped after the full engine report (docs/engine-check.txt): shaky set-up or follow-up moves. */
+const EXCLUDE = new Set(['r8iL0', 'cEwNz']);
 
 const CARO_NAMES: Record<string, string> = {
   'Advance Variation': 'Advance (3.e5)',
@@ -24,10 +27,18 @@ const CARO_NAMES: Record<string, string> = {
   'Breyer Variation': 'King’s Indian Attack (2.d3)',
   'Other lines': 'Other White tries',
 };
+// Lichess's London tags only describe White's move order, so London lines are grouped
+// by Black's first reply instead (that's what you see over the board).
 const LONDON_NAMES: Record<string, string> = {
-  London: 'London (…d5 lines)',
-  'Accelerated London': 'Accelerated London (…Nf6 lines)',
+  London: 'London',
+  'Accelerated London': 'London',
 };
+function londonChapterByReply(l: LineSource): LineSource {
+  const reply = tokenize(l.pgn)[1]?.san;
+  const nice = reply === 'd5' ? 'Against …d5' : reply === 'Nf6' ? 'Against …Nf6' : 'Other Black replies';
+  const kind = l.chapter!.split(':')[0];
+  return { ...l, chapter: `${kind}: ${nice}`, name: l.name.replace(/^[^:]+: /, `${nice}: `) };
+}
 
 function curate(raw: Raw[], names: Record<string, string>, maxPerChapter: number): LineSource[] {
   const kept: LineSource[] = [];
@@ -35,6 +46,7 @@ function curate(raw: Raw[], names: Record<string, string>, maxPerChapter: number
   const perChapter = new Map<string, number>();
   const keptBlunders = new Set<string>();
   for (const l of raw) {
+    if (EXCLUDE.has(l.id.slice(2))) continue;
     if (l.kind === 'alt') continue; // safe-move partners are added below
     const m = l.chapter?.match(/^(Traps|Blunders): (.*)$/);
     if (!m) continue;
@@ -61,5 +73,5 @@ function curate(raw: Raw[], names: Record<string, string>, maxPerChapter: number
   return kept;
 }
 
-export const londonTraps = curate(londonRaw as Raw[], LONDON_NAMES, 15);
+export const londonTraps = curate(londonRaw as Raw[], LONDON_NAMES, 60).map(londonChapterByReply);
 export const caroTraps = curate(caroRaw as Raw[], CARO_NAMES, 6);
